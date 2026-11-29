@@ -1,6 +1,53 @@
 <!doctype html>
-<html lang="zh-Hant"><head><meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1"><meta name="robots" content="noindex">
+<html lang="zh-Hant">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="robots" content="noindex">
 <title>十二月的背景音樂</title>
-<style>body{margin:0;min-height:100dvh;display:flex;flex-direction:column;align-items:center;justify-content:center;background:#a3423f;color:#fbefe6;font-family:"PingFang TC","Noto Sans TC","Microsoft JhengHei",sans-serif;text-align:center;padding:24px}h1{font-size:24px;letter-spacing:.15em}p{opacity:.85}</style>
-</head><body><div style="font-size:60px">🎁</div><h1>十二月的背景音樂</h1><p>這一格還在包裝中，<br>到了那天再來打開吧。</p></body></html>
+<style>
+  :root { --red:#b0363f; --deep:#85161f; --cream:#fbefe6; --green:#3f6b4a; --gold:#ffd664; --ink:#5a1a20; }
+  * { box-sizing:border-box; -webkit-tap-highlight-color:transparent; }
+  html,body { margin:0; min-height:100%; }
+  body {
+    background:var(--red); color:var(--cream);
+    font-family:"Hiragino Maru Gothic ProN","PingFang TC","Noto Sans TC","Microsoft JhengHei",sans-serif;
+    display:flex; flex-direction:column; align-items:center; justify-content:center;
+    min-height:100dvh; padding:32px 16px; text-align:center;
+  }
+  h1 { font-size:24px; letter-spacing:.16em; margin:0 0 6px; font-weight:700; }
+  .sub { font-size:14px; opacity:.85; margin:0 0 24px; line-height:1.7; }
+  .list { width:min(92vw,360px); display:flex; flex-direction:column; gap:12px; }
+  a.item {
+    display:flex; align-items:center; gap:14px; text-align:left; text-decoration:none;
+    background:var(--cream); color:var(--ink); border-radius:18px; padding:14px 16px;
+    box-shadow:0 0 0 3px var(--cream), 0 0 0 5px var(--green), 0 8px 18px rgba(0,0,0,.18);
+    transition:transform .12s;
+  }
+  a.item:active { transform:scale(.97); }
+  .ico { font-size:32px; line-height:1; flex:none; width:40px; text-align:center; }
+  .t { font-size:17px; font-weight:700; }
+  .d { font-size:13px; opacity:.75; margin-top:3px; line-height:1.5; }
+  .go { margin-left:auto; flex:none; color:var(--red); font-size:18px; }
+  .foot { margin-top:22px; font-size:12px; opacity:.7; line-height:1.7; }
+</style>
+</head>
+<body>
+  <h1>十二月的背景音樂</h1>
+  <p class="sub">選一種，按下去會開 YouTube。<br>這個月都可以回來換。</p>
+  <div class="list" id="list"></div>
+  <p class="foot">本頁不負責歌在腦中停留的時間。</p>
+<script>
+const ITEMS = [
+  ["🎄", "經典款", "賣場從十一月就開始放的那些。", "christmas songs playlist"],
+  ["🎷", "爵士", "放了之後，家裡會有一點像咖啡廳。", "christmas jazz playlist"],
+  ["🎹", "純音樂", "沒有人唱歌。適合一邊做事一邊放。", "christmas piano instrumental playlist"],
+  ["🔥", "壁爐", "只有柴火的聲音，連續好幾個小時。", "fireplace crackling 10 hours"],
+  ["🙅", "不要聖誕歌", "可以理解。這裡是冬天的歌。", "冬天 歌單"],
+];
+document.getElementById('list').innerHTML = ITEMS.map(([ico, t, d, q]) =>
+  `<a class="item" target="_blank" rel="noopener" href="https://www.youtube.com/results?search_query=${encodeURIComponent(q)}">
+     <span class="ico">${ico}</span><span><div class="t">${t}</div><div class="d">${d}</div></span><span class="go">▶</span></a>`).join('');
+</script>
+</body>
+</html>
