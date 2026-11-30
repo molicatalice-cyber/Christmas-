@@ -4,50 +4,61 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="robots" content="noindex">
-<title>十二月的背景音樂</title>
+<meta name="theme-color" content="#f6efe3">
+<title>十二月開始了</title>
 <style>
-  :root { --red:#b0363f; --deep:#85161f; --cream:#fbefe6; --green:#3f6b4a; --gold:#ffd664; --ink:#5a1a20; }
+  :root { --bg:#f6efe3; --card:#fffdf9; --line:#e2d6c3; --green:#2f4a3a; --brown:#6b5646; --pill-bg:#e5ebdd; --pill-ink:#3c5a46; --red:#b0363f; }
   * { box-sizing:border-box; -webkit-tap-highlight-color:transparent; }
   html,body { margin:0; min-height:100%; }
   body {
-    background:var(--red); color:var(--cream);
+    background:var(--bg); color:var(--green);
     font-family:"Hiragino Maru Gothic ProN","PingFang TC","Noto Sans TC","Microsoft JhengHei",sans-serif;
     display:flex; flex-direction:column; align-items:center; justify-content:center;
-    min-height:100dvh; padding:32px 16px; text-align:center;
+    min-height:100dvh; padding:36px 16px 28px; text-align:center;
   }
-  h1 { font-size:24px; letter-spacing:.16em; margin:0 0 6px; font-weight:700; }
-  .sub { font-size:14px; opacity:.85; margin:0 0 24px; line-height:1.7; }
-  .list { width:min(92vw,360px); display:flex; flex-direction:column; gap:12px; }
+  h1 { font-size:24px; letter-spacing:.14em; margin:0 0 10px; font-weight:700; }
+  .sub { font-size:14px; color:var(--brown); margin:0 0 26px; line-height:1.8; }
+  .list { width:min(100%,360px); display:flex; flex-direction:column; gap:10px; }
   a.item {
     display:flex; align-items:center; gap:14px; text-align:left; text-decoration:none;
-    background:var(--cream); color:var(--ink); border-radius:18px; padding:14px 16px;
-    box-shadow:0 0 0 3px var(--cream), 0 0 0 5px var(--green), 0 8px 18px rgba(0,0,0,.18);
-    transition:transform .12s;
+    background:var(--card); color:var(--green); border:1px solid var(--line); border-radius:18px; padding:14px 16px;
+    transition:border-color .15s, transform .12s;
   }
-  a.item:active { transform:scale(.97); }
-  .ico { font-size:32px; line-height:1; flex:none; width:40px; text-align:center; }
+  a.item:hover, a.item:focus-visible { border-color:var(--red); outline:none; }
+  a.item:hover .go, a.item:focus-visible .go { color:var(--red); }
+  a.item:active { transform:scale(.98); border-color:var(--red); }
+  .ico { font-size:28px; line-height:1; flex:none; width:36px; text-align:center; }
+  .body { min-width:0; flex:1; }
+  .head { display:flex; align-items:center; gap:8px; flex-wrap:wrap; }
   .t { font-size:17px; font-weight:700; }
-  .d { font-size:13px; opacity:.75; margin-top:3px; line-height:1.5; }
-  .go { margin-left:auto; flex:none; color:var(--red); font-size:18px; }
-  .foot { margin-top:22px; font-size:12px; opacity:.7; line-height:1.7; }
+  .pill { font-size:11px; letter-spacing:.08em; background:var(--pill-bg); color:var(--pill-ink); border-radius:99px; padding:2px 9px 2px 10px; white-space:nowrap; }
+  .d { font-size:13px; color:var(--brown); margin-top:4px; line-height:1.55; }
+  .go { flex:none; color:var(--line); font-size:13px; transition:color .15s; }
+  .foot { margin-top:28px; font-size:12px; letter-spacing:.2em; color:var(--red); }
 </style>
 </head>
 <body>
-  <h1>十二月的背景音樂</h1>
-  <p class="sub">選一種，按下去會開 YouTube。<br>這個月都可以回來換。</p>
+  <h1>十二月開始了</h1>
+  <p class="sub">先選這個月的背景音樂。<br>按下去就會播，隨時可以回來換。</p>
   <div class="list" id="list"></div>
-  <p class="foot">本頁不負責歌在腦中停留的時間。</p>
+  <p class="foot">12 / 1</p>
 <script>
+// [圖示, 名稱, 標籤, 說明, 連結]
 const ITEMS = [
-  ["🎄", "經典款", "賣場從十一月就開始放的那些。", "christmas songs playlist"],
-  ["🎷", "爵士", "放了之後，家裡會有一點像咖啡廳。", "christmas jazz playlist"],
-  ["🎹", "純音樂", "沒有人唱歌。適合一邊做事一邊放。", "christmas piano instrumental playlist"],
-  ["🔥", "壁爐", "只有柴火的聲音，連續好幾個小時。", "fireplace crackling 10 hours"],
-  ["🙅", "不要聖誕歌", "可以理解。這裡是冬天的歌。", "冬天 歌單"],
+  ["🎄", "經典款", "", "有人唱歌的那種聖誕老歌。", "https://www.youtube.com/watch?v=0HzNG5tjHj4"],
+  ["🎤", "流行款", "", "瑪麗亞凱莉、Wham! 那掛。", "https://www.youtube.com/watch?v=aAkMkVFwAoo&list=PLkqz3S84Tw-RMxdVWgJBg63LagJYKB_Dm"],
+  ["🎷", "爵士", "", "聖誕歌的爵士版，比較安靜。", "https://www.youtube.com/watch?v=t8C_sEWYKyg"],
+  ["🎹", "純音樂", "放鬆系", "鋼琴，沒有人聲。", "https://www.youtube.com/watch?v=ncjuqj0WN6s"],
+  ["🔥", "壁爐", "放鬆系", "柴火的聲音，一放可以放好幾個小時。", "https://www.youtube.com/watch?v=cdKop6aixVE"],
+  ["🧣", "不是聖誕歌", "", "冬天味的歌，零聖誕成分。", "https://www.youtube.com/playlist?list=PLxZHtuv5hUL8t9vgt_R3VbdSn2kPXZLts"],
 ];
-document.getElementById('list').innerHTML = ITEMS.map(([ico, t, d, q]) =>
-  `<a class="item" target="_blank" rel="noopener" href="https://www.youtube.com/results?search_query=${encodeURIComponent(q)}">
-     <span class="ico">${ico}</span><span><div class="t">${t}</div><div class="d">${d}</div></span><span class="go">▶</span></a>`).join('');
+const list = document.getElementById('list');
+for (const [ico, t, tag, d, url] of ITEMS) {
+  const a = document.createElement('a');
+  a.className = 'item'; a.href = url; a.target = '_blank'; a.rel = 'noopener';
+  a.innerHTML = `<span class="ico">${ico}</span><span class="body"><span class="head"><span class="t">${t}</span>${tag ? `<span class="pill">${tag}</span>` : ''}</span><div class="d">${d}</div></span><span class="go">▶</span>`;
+  list.appendChild(a);
+}
 </script>
 </body>
 </html>
