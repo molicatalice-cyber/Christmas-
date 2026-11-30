@@ -1,0 +1,120 @@
+<!doctype html>
+<html lang="zh-Hant">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>持股水位追蹤</title>
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<header class="top">
+  <div>
+    <h1>持股水位追蹤</h1>
+    <p class="sub" id="quoteStatus">資料只存在這台裝置的瀏覽器裡</p>
+  </div>
+  <div class="actions">
+    <button class="btn primary" id="btnRefresh">更新報價</button>
+    <button class="btn" id="btnSettings">設定</button>
+    <button class="btn" id="btnExport">匯出</button>
+    <button class="btn" id="btnImport">匯入</button>
+    <input type="file" id="fileImport" accept="application/json,.json" hidden>
+  </div>
+</header>
+
+<main>
+  <section class="kpis" id="kpis"></section>
+
+  <section class="grid2">
+    <div class="card">
+      <h2>持股水位</h2>
+      <p class="hint">股票市值 ÷ 總資產，對照你的目標水位</p>
+      <div id="levelBox"></div>
+    </div>
+    <div class="card">
+      <h2>資產配置</h2>
+      <p class="hint">全部換算成新台幣</p>
+      <div id="allocBox"></div>
+    </div>
+  </section>
+
+  <section class="card">
+    <div class="card-head">
+      <div>
+        <h2>持股明細</h2>
+        <p class="hint">市值與損益皆換算成新台幣；價格與成本為原幣別</p>
+      </div>
+      <button class="btn primary" id="btnAdd">＋ 新增持股</button>
+    </div>
+    <div id="holdingsBox"></div>
+  </section>
+
+  <section class="grid2">
+    <div class="card">
+      <h2>個股佔比</h2>
+      <p class="hint" id="capHint"></p>
+      <div id="weightsBox"></div>
+    </div>
+    <div class="card">
+      <h2>現金與匯率</h2>
+      <p class="hint">現金會計入總資產，用來計算水位</p>
+      <div class="form-grid">
+        <label>台幣現金（NT$）<input type="number" id="cashTWD" min="0" step="any" inputmode="decimal"></label>
+        <label>美元現金（US$）<input type="number" id="cashUSD" min="0" step="any" inputmode="decimal"></label>
+        <label>美元匯率（1 美元 = ? 台幣）<input type="number" id="fxRate" min="0" step="any" inputmode="decimal"></label>
+      </div>
+      <p class="hint" id="fxNote"></p>
+    </div>
+  </section>
+</main>
+
+<footer class="foot">報價為公開資料的收盤價，可能延遲，僅供個人記錄參考，不構成投資建議。</footer>
+
+<dialog id="dlgHolding">
+  <form method="dialog" id="formHolding">
+    <h2 id="dlgHoldingTitle">新增持股</h2>
+    <div class="form-grid">
+      <label>市場
+        <select id="hMarket">
+          <option value="TW">台股</option>
+          <option value="US">美股</option>
+        </select>
+      </label>
+      <label>代號<input id="hSymbol" required autocomplete="off" placeholder="例如 2330 或 AAPL"></label>
+      <label>名稱（可留空，台股會自動帶入）<input id="hName" autocomplete="off"></label>
+      <label>股數<input type="number" id="hShares" required min="0" step="any" inputmode="decimal"></label>
+      <label>平均成本（每股，原幣別）<input type="number" id="hCost" required min="0" step="any" inputmode="decimal"></label>
+      <label>現價（可留空，由自動報價填入）<input type="number" id="hPrice" min="0" step="any" inputmode="decimal"></label>
+    </div>
+    <div class="dlg-actions">
+      <button type="button" class="btn" data-close>取消</button>
+      <button type="submit" class="btn primary">儲存</button>
+    </div>
+  </form>
+</dialog>
+
+<dialog id="dlgSettings">
+  <form method="dialog" id="formSettings">
+    <h2>設定</h2>
+    <div class="form-grid">
+      <label>目標持股水位（%）<input type="number" id="sTarget" min="0" max="100" step="1" required></label>
+      <label>單一個股佔總資產上限（%）<input type="number" id="sCap" min="1" max="100" step="1" required></label>
+      <label>漲跌顏色
+        <select id="sUpRed">
+          <option value="1">台股慣例：紅漲綠跌</option>
+          <option value="0">美股慣例：綠漲紅跌</option>
+        </select>
+      </label>
+    </div>
+    <div class="dlg-actions">
+      <button type="button" class="btn danger" id="btnClear">清除全部資料</button>
+      <span class="spacer"></span>
+      <button type="button" class="btn" data-close>取消</button>
+      <button type="submit" class="btn primary">儲存</button>
+    </div>
+  </form>
+</dialog>
+
+<div id="tip" class="tip" hidden></div>
+<script src="app.js"></script>
+</body>
+</html>
