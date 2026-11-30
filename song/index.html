@@ -23,6 +23,19 @@
     border:0; border-radius:50%; background:#bf6b63; cursor:pointer; transform:rotate(-8deg);
     box-shadow:0 2px 6px rgba(120,60,50,.22); transition:transform .15s, background .15s;
   }
+  .tip-btn.nudge { animation:nudge 3.6s ease-in-out 1.2s infinite; }
+  @keyframes nudge {
+    0%,72%,100% { transform:rotate(-8deg) scale(1); }
+    78% { transform:rotate(10deg) scale(1.12); }
+    84% { transform:rotate(-14deg) scale(1.12); }
+    90% { transform:rotate(6deg) scale(1.06); }
+    95% { transform:rotate(-8deg) scale(1); }
+  }
+  .hint { position:absolute; left:100%; bottom:calc(50% + 20px); margin-left:8px; width:34px; text-align:center;
+    font-size:11px; letter-spacing:.05em; color:#b0585a; transform:rotate(-8deg); pointer-events:none; white-space:nowrap; transition:opacity .3s; }
+  .hint::after { content:""; display:block; width:1px; height:5px; margin:1px auto 0; background:#b0585a; opacity:.6; border-radius:1px; }
+  .hint.gone { opacity:0; }
+  @media (prefers-reduced-motion:reduce) { .tip-btn.nudge { animation:none; } }
   .tip-btn:hover { transform:rotate(4deg) scale(1.06); }
   .tip-btn:active, .tip-btn[aria-expanded="true"] { transform:rotate(0) scale(.96); background:#b0585a; }
   .tip-btn svg { width:100%; height:100%; display:block; fill:none; stroke:#fff8ee; stroke-width:1.7; stroke-linecap:round; stroke-linejoin:round; }
@@ -58,7 +71,7 @@
 <body>
   <div class="title">
     <h1>十二月開始了</h1>
-    <button class="tip-btn" id="tipBtn" aria-label="小提示" aria-expanded="false" aria-controls="tip">
+    <button class="tip-btn nudge" id="tipBtn" aria-label="小提示" aria-expanded="false" aria-controls="tip">
       <svg viewBox="0 0 32 32" aria-hidden="true">
         <path d="M7.2 12.4C12 11.8 20 12.5 24.9 12L25.1 15.7C19 16.1 12 15.5 7 16Z"/>
         <path d="M8.6 16.1L8.9 25.2C13 25.8 19 25.3 23.4 25.6L23.6 16"/>
@@ -66,6 +79,7 @@
         <path d="M16 12C13 8.5 9.8 8 10.6 10.4C11.2 12 14 12.2 16 12C18.5 8.2 21.8 7.6 21.6 10.2C21.4 12 18.4 12.3 16 12"/>
       </svg>
     </button>
+    <span class="hint" id="hint" aria-hidden="true">點我</span>
     <div class="tip" id="tip" role="status" hidden>每一格都有放東西。<br>如果拆到空的，<br>或是遇到什麼奇怪的狀況，<br>直接來找我😉</div>
   </div>
   <p class="sub">先選這個月的背景音樂。<br>按下去就會播，隨時可以回來換❤️</p>
@@ -83,7 +97,10 @@ const ITEMS = [
 ];
 const tipBtn = document.getElementById('tipBtn'), tip = document.getElementById('tip');
 const setTip = open => { tip.hidden = !open; tipBtn.setAttribute('aria-expanded', open); };
-tipBtn.addEventListener('click', e => { e.stopPropagation(); setTip(tip.hidden); });
+tipBtn.addEventListener('click', e => {
+  e.stopPropagation(); setTip(tip.hidden);
+  tipBtn.classList.remove('nudge'); document.getElementById('hint').classList.add('gone');   // 點過就不再晃
+});
 document.addEventListener('click', e => { if (!tip.hidden && !tip.contains(e.target)) setTip(false); });
 document.addEventListener('keydown', e => { if (e.key === 'Escape') setTip(false); });
 const list = document.getElementById('list');
