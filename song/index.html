@@ -35,6 +35,10 @@
   .d { font-size:13px; color:var(--brown); margin-top:4px; line-height:1.55; }
   .go { flex:none; color:var(--line); font-size:13px; transition:color .15s; }
   .foot { margin-top:28px; font-size:13px; letter-spacing:.1em; color:var(--red); }
+  .help { margin-top:18px; width:min(100%,360px); font-size:12px; color:var(--brown); }
+  .help summary { cursor:pointer; list-style:none; display:inline-block; padding:6px 10px; text-decoration:underline; text-decoration-color:var(--line); text-underline-offset:4px; }
+  .help summary::-webkit-details-marker { display:none; }
+  .help p { margin:8px 0 0; padding:12px 14px; line-height:1.8; background:var(--card); border:1px solid var(--line); border-radius:14px; }
 </style>
 </head>
 <body>
@@ -42,6 +46,10 @@
   <p class="sub">先選這個月的背景音樂。<br>按下去就會播，隨時可以回來換❤️</p>
   <div class="list" id="list"></div>
   <p class="foot">這個月，我們一起過🥰</p>
+  <details class="help">
+    <summary>拆的時候遇到狀況？</summary>
+    <p>每一格都有放東西。<br>如果拆到空的，或是遇到什麼奇怪的狀況，直接來找我。</p>
+  </details>
 <script>
 // [圖示, 名稱, 標籤, 說明, 連結]
 const ITEMS = [
