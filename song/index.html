@@ -34,23 +34,23 @@
   .pill { font-size:11px; letter-spacing:.08em; background:var(--pill-bg); color:var(--pill-ink); border-radius:99px; padding:2px 9px 2px 10px; white-space:nowrap; }
   .d { font-size:13px; color:var(--brown); margin-top:4px; line-height:1.55; }
   .go { flex:none; color:var(--line); font-size:13px; transition:color .15s; }
-  .foot { margin-top:28px; font-size:12px; letter-spacing:.2em; color:var(--red); }
+  .foot { margin-top:28px; font-size:13px; letter-spacing:.1em; color:var(--red); }
 </style>
 </head>
 <body>
   <h1>十二月開始了</h1>
-  <p class="sub">先選這個月的背景音樂。<br>按下去就會播，隨時可以回來換。</p>
+  <p class="sub">先選這個月的背景音樂。<br>按下去就會播，隨時可以回來換❤️</p>
   <div class="list" id="list"></div>
-  <p class="foot">12 / 1</p>
+  <p class="foot">這個月，我們一起過🥰</p>
 <script>
 // [圖示, 名稱, 標籤, 說明, 連結]
 const ITEMS = [
   ["🎄", "經典款", "", "有人唱歌的那種聖誕老歌。", "https://www.youtube.com/watch?v=0HzNG5tjHj4"],
-  ["🎤", "流行款", "", "瑪麗亞凱莉、Wham! 那掛。", "https://www.youtube.com/watch?v=aAkMkVFwAoo&list=PLkqz3S84Tw-RMxdVWgJBg63LagJYKB_Dm"],
+  ["🎤", "流行款", "", "瑪麗亞凱莉、Wham! 那掛👀", "https://www.youtube.com/watch?v=aAkMkVFwAoo&list=PLkqz3S84Tw-RMxdVWgJBg63LagJYKB_Dm"],
   ["🎷", "爵士", "", "聖誕歌的爵士版，比較安靜。", "https://www.youtube.com/watch?v=t8C_sEWYKyg"],
   ["🎹", "純音樂", "放鬆系", "鋼琴，沒有人聲。", "https://www.youtube.com/watch?v=ncjuqj0WN6s"],
   ["🔥", "壁爐", "放鬆系", "柴火的聲音，一放可以放好幾個小時。", "https://www.youtube.com/watch?v=cdKop6aixVE"],
-  ["🧣", "不是聖誕歌", "", "冬天味的歌，零聖誕成分。", "https://www.youtube.com/playlist?list=PLxZHtuv5hUL8t9vgt_R3VbdSn2kPXZLts"],
+  ["🧣", "不是聖誕歌", "", "冬天味的歌，零聖誕成分⛄️", "https://www.youtube.com/playlist?list=PLxZHtuv5hUL8t9vgt_R3VbdSn2kPXZLts"],
 ];
 const list = document.getElementById('list');
 for (const [ico, t, tag, d, url] of ITEMS) {
