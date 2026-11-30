@@ -11,9 +11,11 @@
   <div>
     <h1>持股水位追蹤</h1>
     <p class="sub" id="quoteStatus">資料只存在這台裝置的瀏覽器裡</p>
+    <p class="sub" id="syncStatus" hidden></p>
   </div>
   <div class="actions">
     <button class="btn primary" id="btnRefresh">更新報價</button>
+    <button class="btn" id="btnSync" hidden>登入同步</button>
     <button class="btn" id="btnSettings">設定</button>
     <button class="btn" id="btnExport">匯出</button>
     <button class="btn" id="btnImport">匯入</button>
@@ -116,5 +118,7 @@
 
 <div id="tip" class="tip" hidden></div>
 <script src="app.js"></script>
+<script src="firebase-config.js"></script>
+<script type="module" src="sync.js"></script>
 </body>
 </html>

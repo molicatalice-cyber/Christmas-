@@ -8,6 +8,7 @@ const defaults = () => ({
   cash: { TWD: 0, USD: 0 },
   holdings: [], // {id, market:'TW'|'US', symbol, name, shares, cost, price, priceAt, priceSrc}
   quotesAt: null,
+  updatedAt: null, // 最後一次修改時間，同步時用來判斷哪一邊比較新
 });
 
 function normalize(raw) {
@@ -24,6 +25,7 @@ function normalize(raw) {
   };
   d.cash = { TWD: num(raw.cash && raw.cash.TWD, 0), USD: num(raw.cash && raw.cash.USD, 0) };
   d.quotesAt = raw.quotesAt || null;
+  d.updatedAt = raw.updatedAt || null;
   d.holdings = (Array.isArray(raw.holdings) ? raw.holdings : [])
     .filter(h => h && h.symbol)
     .map(h => ({
@@ -47,8 +49,12 @@ function newId() {
 function load() {
   try { return normalize(JSON.parse(localStorage.getItem(KEY))); } catch { return defaults(); }
 }
-function save() {
+const saveHooks = [];
+// fromCloud：資料是從雲端拿來的，只寫入本機，不更新修改時間、也不再回傳雲端
+function save(fromCloud) {
+  if (!fromCloud) state.updatedAt = new Date().toISOString();
   try { localStorage.setItem(KEY, JSON.stringify(state)); } catch { /* 私密模式等情況下無法寫入 */ }
+  if (!fromCloud) saveHooks.forEach(f => f());
 }
 
 let state = load();
@@ -429,7 +435,7 @@ $('formSettings').addEventListener('submit', () => {
   save(); render();
 });
 $('btnClear').addEventListener('click', () => {
-  if (!confirm('確定清除這台裝置上的全部持股、現金與設定？這個動作無法復原，建議先匯出備份。')) return;
+  if (!confirm('確定清除全部持股、現金與設定？已登入同步的話，雲端的資料也會一起清除。這個動作無法復原，建議先匯出備份。')) return;
   state = defaults();
   save(); render();
   $('dlgSettings').close();
@@ -481,6 +487,16 @@ document.addEventListener('pointermove', e => {
   tip.style.top = (e.clientY + 16 + h > innerHeight ? e.clientY - h - 10 : e.clientY + 16) + 'px';
 });
 document.addEventListener('pointerleave', () => { tip.hidden = true; });
+
+/* ---------- 給同步功能（sync.js）用的介面 ---------- */
+
+window.App = {
+  get state() { return state; },
+  hasContent: () => state.holdings.length > 0 || state.cash.TWD > 0 || state.cash.USD > 0,
+  adopt(raw) { state = normalize(raw); save(true); render(); },
+  touch() { save(); },
+  onSave(f) { saveHooks.push(f); },
+};
 
 /* ---------- 啟動 ---------- */
 
