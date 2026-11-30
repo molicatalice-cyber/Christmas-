@@ -239,9 +239,9 @@ function renderCash() {
 }
 
 /* ---------- 自動報價 ----------
-   台股：證交所／櫃買中心開放資料（全市場最近收盤價），找不到時改問 FinMind。
-   美股：FinMind。匯率：open.er-api.com。
-   任何一個來源失敗都不影響其他來源，也不會覆蓋手動填的價格。 */
+   台股（上市、上櫃、ETF）與美股：FinMind 開放資料的最近收盤價。匯率：open.er-api.com。
+   （證交所／櫃買中心的開放資料不允許網頁直接讀取，所以不使用。）
+   任何一檔失敗都不影響其他檔，也不會覆蓋手動填的價格。 */
 
 async function getJSON(url) {
   const ctl = new AbortController();
@@ -260,25 +260,10 @@ const toNum = v => {
   return Number.isFinite(n) && n > 0 ? n : null;
 };
 
-async function fetchTwBoards() {
-  const map = new Map();
-  const [twse, tpex] = await Promise.allSettled([
-    getJSON('https://openapi.twse.com.tw/v1/exchangeReport/STOCK_DAY_ALL'),
-    getJSON('https://www.tpex.org.tw/openapi/v1/tpex_mainboard_daily_close_quotes'),
-  ]);
-  if (twse.status === 'fulfilled' && Array.isArray(twse.value)) {
-    for (const r of twse.value) {
-      const p = toNum(r.ClosingPrice);
-      if (r.Code && p) map.set(String(r.Code).toUpperCase(), { price: p, name: r.Name || '' });
-    }
-  }
-  if (tpex.status === 'fulfilled' && Array.isArray(tpex.value)) {
-    for (const r of tpex.value) {
-      const p = toNum(r.Close);
-      if (r.SecuritiesCompanyCode && p) map.set(String(r.SecuritiesCompanyCode).toUpperCase(), { price: p, name: r.CompanyName || '' });
-    }
-  }
-  return map;
+async function fetchTwName(symbol) {
+  const j = await getJSON(`https://api.finmindtrade.com/api/v4/data?dataset=TaiwanStockInfo&data_id=${encodeURIComponent(symbol)}`);
+  const row = Array.isArray(j && j.data) ? j.data[0] : null;
+  return (row && row.stock_name) || '';
 }
 
 async function fetchFinMind(dataset, symbol) {
@@ -317,15 +302,13 @@ async function refreshQuotes() {
     const us = state.holdings.filter(h => h.market === 'US');
     const jobs = [];
 
-    if (tw.length) jobs.push((async () => {
-      const board = await fetchTwBoards().catch(() => new Map());
-      await Promise.all(tw.map(async h => {
-        const hit = board.get(h.symbol);
-        if (hit) return apply(h, hit.price, hit.name);
-        const p = await fetchFinMind('TaiwanStockPrice', h.symbol).catch(() => null);
-        if (p) apply(h, p); else failed.push(h.symbol);
-      }));
-    })());
+    jobs.push(...tw.map(async h => {
+      const [p, name] = await Promise.all([
+        fetchFinMind('TaiwanStockPrice', h.symbol).catch(() => null),
+        h.name ? '' : fetchTwName(h.symbol).catch(() => ''),
+      ]);
+      if (p) apply(h, p, name); else failed.push(h.symbol);
+    }));
 
     jobs.push(...us.map(async h => {
       const p = await fetchFinMind('USStockPrice', h.symbol).catch(() => null);
@@ -335,7 +318,7 @@ async function refreshQuotes() {
     let fxFailed = false;
     if (us.length || state.cash.USD > 0) jobs.push((async () => {
       const r = await fetchFx().catch(() => null);
-      if (r) { state.settings.fx = r; state.settings.fxAt = now; } else fxFailed = true;
+      if (r) { state.settings.fx = Math.round(r * 1000) / 1000; state.settings.fxAt = now; } else fxFailed = true;
     })());
 
     await Promise.all(jobs);
