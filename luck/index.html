@@ -29,7 +29,7 @@
   .luck { font-size:15px; letter-spacing:.3em; color:var(--cream); background:var(--red); padding:4px 14px 4px 18px; border-radius:99px; }
   .emoji { font-size:54px; height:54px; margin:12px 0 10px; line-height:1; }
   .emoji.pic { height:50cqw; margin:10px 0 8px; }
-  .emoji.pic img { height:100%; max-width:78cqw; object-fit:cover; border-radius:14px; display:block; pointer-events:none; -webkit-user-drag:none; }
+  .emoji.pic img { height:100%; aspect-ratio:1/1; margin:0 auto; object-fit:cover; border-radius:14px; display:block; pointer-events:none; -webkit-user-drag:none; }
   .emoji.pic.short { height:41cqw; }
   .text.loud { font-size:min(30px,8.6cqw); line-height:1.4; }
   .card:has(canvas.done) .text.loud { animation:shake .5s linear 3; }
@@ -83,21 +83,6 @@
 
 <script>
 const FORTUNES = [
-  ["大吉", "🦌", "一鹿順風。"],
-  ["大吉", "🎅", "聖誕老人為什麼每年遲到？\n因為麋鹿都在迷路。"],
-  ["大吉", "🦌", "麋鹿為什麼不會說謊？\n因為牠很鹿實。\n（本梗未通過諧音認證，仍堅持上架）"],
-  ["大吉", "☔", "聖誕老人最怕什麼天氣？\n下襪子雨。\n（審核員已下班）"],
-  ["大吉", "⛄", "你刮太大力了。\n我沒事。\n繼續。"],
-  ["大吉（心虛）", "", "這張沒有想到梗。\n但你都刮了。\n大吉。"],
-  ["大吉", "🎄", "這張的笑點在第三行。\n\n……抱歉，它沒有來。"],
-  ["大吉", "✨", "刮得真乾淨。\n你很擅長這個。\n這不是什麼有用的技能，但你很擅長。"],
-  ["大吉", "🔮", "今日預言：\n你會在下午\n突然想吃一個東西。"],
-  ["大吉", "🎉", "本刮刮樂共三十種結果。\n全部都是大吉。這張也是。\n恭喜！！！"],
-  ["大吉", "🧦", "今日幸運物：左腳的襪子。\n牠不知道自己是幸運物。\n請保密。"],
-  ["大吉", "🎟️", "本券可兌換：本券。\n你已持有本券，兌換完成。\n恭喜！！！"],
-  ["大吉", "🛷", "聖誕老人的雪橇驗車沒過。\n他改搭高鐵，行李是一個很大的袋子。\n沒有人敢問。"],
-  ["大吉", "🐧", "北極沒有企鵝。\n但這張有。\n牠是自己走來的，牠也不知道為什麼。"],
-  ["大吉", "🍪", "薑餅人今日運勢：凶。\n跟你沒關係。\n牠叫我跟你說一聲而已。"],
   ["大吉", "", "天氣真好～\n有你在真是好吉了…", "cat-sunny"],
   ["大吉", "", "天啊…你好漂亮…", "cat-gasp"],
   ["大吉", "", "我就知道你會刮。", "corgi"],
@@ -110,8 +95,8 @@ const FORTUNES = [
   ["大吉", "", "向各位隆重介紹：\n這是我最可愛的朋友", "raccoon"],
   ["大吉", "", "你好美味", "cat-pigeon"],
   ["大吉", "", "認識你真好～", "sloth"],
-  ["大吉", "", "我許歡你。", "bird"],
-  ["大吉", "", "抱抱！！！！！", "bear-hug"],
+  ["大吉", "", "神啊，請賜給我的朋友\n完美的一餐...", "marmot"],
+  ["大吉", "", "愛你到爆炸...", "cat-helmet"],
   ["大吉（真）", "⭐", "這張真的是大吉。\n不要跟其他張說。"],
 ];
 FORTUNES.forEach(f => { if (f[3]) new Image().src = `img/${f[3]}.jpg`; });   // 圖片卡先載好，刮開才不會慢半拍
