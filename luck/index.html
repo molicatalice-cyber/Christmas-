@@ -30,6 +30,10 @@
   .emoji { font-size:54px; height:54px; margin:12px 0 10px; line-height:1; }
   .emoji.pic { height:50cqw; margin:10px 0 8px; }
   .emoji.pic img { height:100%; max-width:78cqw; object-fit:cover; border-radius:14px; display:block; pointer-events:none; -webkit-user-drag:none; }
+  .emoji.pic.short { height:41cqw; }
+  .text.loud { font-size:min(30px,8.6cqw); line-height:1.4; }
+  .card:has(canvas.done) .text.loud { animation:shake .5s linear 3; }
+  @keyframes shake { 0%,100%{transform:translate(0,0) rotate(0)} 20%{transform:translate(-3px,1px) rotate(-2deg)} 40%{transform:translate(3px,-1px) rotate(2deg)} 60%{transform:translate(-2px,-1px) rotate(-1deg)} 80%{transform:translate(2px,1px) rotate(1deg)} }
   .text { font-size:min(18px,5.2cqw); line-height:1.7; font-weight:700; white-space:pre; }
   canvas { position:absolute; inset:0; width:100%; height:100%; transition:opacity .6s; }
   canvas.done { opacity:0; pointer-events:none; }
@@ -61,7 +65,7 @@
     60% { opacity:1; }
     100% { transform:translate(calc(-50% + var(--dx)),calc(-50% + var(--dy) + 260px)) rotate(var(--rot)); opacity:0; }
   }
-  @media (prefers-reduced-motion:reduce){ .snow,.confetti{display:none} .card.ssr,.card.ssr::after{animation:none} }
+  @media (prefers-reduced-motion:reduce){ .text.loud{animation:none!important} .snow,.confetti{display:none} .card.ssr,.card.ssr::after{animation:none} }
 </style>
 </head>
 <body>
@@ -88,7 +92,7 @@ const FORTUNES = [
   ["大吉", "🎄", "這張的笑點在第三行。\n\n……抱歉，它沒有來。"],
   ["大吉", "✨", "刮得真乾淨。\n你很擅長這個。\n這不是什麼有用的技能，但你很擅長。"],
   ["大吉", "🔮", "今日預言：\n你會在下午\n突然想吃一個東西。"],
-  ["大吉", "🎉", "本刮刮樂共二十一種結果。\n全部都是大吉。這張也是。\n恭喜！！！"],
+  ["大吉", "🎉", "本刮刮樂共三十種結果。\n全部都是大吉。這張也是。\n恭喜！！！"],
   ["大吉", "🧦", "今日幸運物：左腳的襪子。\n牠不知道自己是幸運物。\n請保密。"],
   ["大吉", "🎟️", "本券可兌換：本券。\n你已持有本券，兌換完成。\n恭喜！！！"],
   ["大吉", "🛷", "聖誕老人的雪橇驗車沒過。\n他改搭高鐵，行李是一個很大的袋子。\n沒有人敢問。"],
@@ -99,6 +103,15 @@ const FORTUNES = [
   ["大吉", "", "我就知道你會刮。", "corgi"],
   ["大吉", "", "你怎麼用那隻手刮", "cat-hand"],
   ["大吉", "", "哇靠你怎麼沒敲門！！！\n哇靠怎麼會有這麼好看的人？！！", "cat-scream"],
+  ["大吉", "", "賀！哈！看我練武功——\n（今日體力值+100）", "squirrel"],
+  ["大吉", "", "你說啥？\n你不知道自己很可愛？", "fish"],
+  ["大吉", "", "我喜歡你！！！", "bear-roar", "loud"],
+  ["大吉", "", "讓我來看看這個\n可愛又迷人的小東西...\n喔我是說，大吉！！！", "cat-peek"],
+  ["大吉", "", "向各位隆重介紹：\n這是我最可愛的朋友", "raccoon"],
+  ["大吉", "", "你好美味", "cat-pigeon"],
+  ["大吉", "", "認識你真好～", "sloth"],
+  ["大吉", "", "我許歡你。", "bird"],
+  ["大吉", "", "抱抱！！！！！", "bear-hug"],
   ["大吉（真）", "⭐", "這張真的是大吉。\n不要跟其他張說。"],
 ];
 FORTUNES.forEach(f => { if (f[3]) new Image().src = `img/${f[3]}.jpg`; });   // 圖片卡先載好，刮開才不會慢半拍
@@ -118,12 +131,17 @@ function pick() {
   } while (i === last);
   if (FORCE_RARE && last === -1) i = RARE;
   last = i;
-  const [luck, emoji, text, pic] = FORTUNES[i];
-  const em = document.getElementById('emoji');
+  render(i);
+}
+function render(i) {                                    // 把第 i 張卡的內容放到卡片上
+  const [luck, emoji, text, pic, style] = FORTUNES[i];
+  const em = document.getElementById('emoji'), tx = document.getElementById('text');
   document.getElementById('luck').textContent = luck;
   em.classList.toggle('pic', !!pic);
+  em.classList.toggle('short', !!pic && text.split('\n').length >= 3);   // 字有三行時圖縮小一點
   if (pic) em.innerHTML = `<img src="img/${pic}.jpg" alt="">`; else em.textContent = emoji;
-  document.getElementById('text').textContent = text;
+  tx.textContent = text;
+  tx.classList.toggle('loud', style === 'loud');
 }
 function paint() {
   if (revealed) return;
