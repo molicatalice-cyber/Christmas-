@@ -24,6 +24,8 @@
     overflow:hidden; container-type:inline-size; touch-action:none; user-select:none; -webkit-user-select:none;
   }
   .result { position:absolute; inset:0; display:flex; flex-direction:column; align-items:center; justify-content:center; padding:4cqw; }
+  .result { visibility:hidden; }
+  .card.ready .result { visibility:visible; }
   .luck { font-size:15px; letter-spacing:.3em; color:var(--cream); background:var(--red); padding:4px 14px 4px 18px; border-radius:99px; }
   .emoji { font-size:54px; height:54px; margin:12px 0 10px; line-height:1; }
   .emoji.pic { height:50cqw; margin:10px 0 8px; }
@@ -140,6 +142,7 @@ function paint() {
   ctx.globalCompositeOperation = 'destination-out';
   ctx.lineCap = ctx.lineJoin = 'round'; ctx.lineWidth = 46;
   moves = 0;
+  card.classList.add('ready');                         // 刮膜蓋好了，底下的內容才可以顯示
 }
 function pos(e) { const r = cv.getBoundingClientRect(); return { x: e.clientX - r.left, y: e.clientY - r.top }; }
 function scratch(p) {
@@ -195,7 +198,13 @@ cv.addEventListener('pointerdown', e => {
 });
 cv.addEventListener('pointermove', e => { if (drawing) scratch(pos(e)); });
 ['pointerup', 'pointercancel'].forEach(t => cv.addEventListener(t, () => { drawing = false; check(); }));
-again.addEventListener('click', () => { revealed = false; again.classList.remove('show'); pick(); paint(); cv.classList.remove('done'); });
+again.addEventListener('click', () => {
+  card.classList.remove('ready');                       // 先把內容藏起來
+  cv.style.transition = 'none'; cv.classList.remove('done'); void cv.offsetWidth;   // 刮膜立刻回到不透明，不要慢慢淡入
+  revealed = false; again.classList.remove('show');
+  pick(); paint();
+  cv.style.transition = '';
+});
 window.addEventListener('resize', paint);
 window.addEventListener('load', paint);
 pick();
