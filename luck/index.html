@@ -43,6 +43,8 @@
     border:2px solid var(--cream); border-radius:99px; padding:9px 22px; cursor:pointer;
     opacity:0; pointer-events:none; transition:opacity .4s;
   }
+  .count { margin:14px 0 0; min-height:1.4em; font-size:12px; letter-spacing:.1em; opacity:0; transition:opacity .4s; }
+  .count.show { opacity:.75; }
   button.show { opacity:1; pointer-events:auto; }
   button:active { background:rgba(255,255,255,.15); }
   .snow { position:fixed; top:-20px; color:#fff; opacity:.7; pointer-events:none; animation:fall linear forwards; }
@@ -81,6 +83,7 @@
     <canvas id="cv" aria-label="刮刮樂塗層"></canvas>
   </div>
   <button id="again">再刮一張</button>
+  <p class="count" id="count" aria-live="polite"></p>
 
 <script>
 const ELF = `<svg viewBox="0 0 220 150" fill="none" stroke="#5a1a20" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round">
@@ -149,22 +152,40 @@ const FORTUNES = [
 ];
 FORTUNES.forEach(f => { if (f[3] && f[3] !== 'elf') new Image().src = `img/${f[3]}.jpg`; });   // 圖片卡先載好，刮開才不會慢半拍
 const RARE = FORTUNES.length - 1;                       // 最後一張是稀有卡
-const WEIGHTS = FORTUNES.map((_, i) => i === RARE ? 1 / 3 : 1);
 const FORCE_RARE = new URLSearchParams(location.search).has('ssr');   // 測試用：網址加 ?ssr
 
 const cv = document.getElementById('cv'), ctx = cv.getContext('2d');
 const card = document.getElementById('card'), again = document.getElementById('again');
 let last = -1, revealed = false, drawing = false, prev = null, moves = 0, goldUntil = 0;
 
+// 刮過哪些卡記在這支手機上；沒刮過的會優先出現，一輪之內不重複
+const KEY = 'luck-seen-v2';
+let seen = new Set();
+try { seen = new Set(JSON.parse(localStorage.getItem(KEY) || '[]').filter(k => FORTUNES.some(f => cardKey(f) === k))); } catch (_) {}
+function cardKey(f) { return f[2].slice(0, 12); }
+function shuffle(a) { for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; } return a; }
+let queue = [];
+function refill() {
+  const normal = FORTUNES.map((_, i) => i).filter(i => i !== RARE);
+  queue = shuffle(normal.filter(i => !seen.has(cardKey(FORTUNES[i])))).concat(shuffle(normal.filter(i => seen.has(cardKey(FORTUNES[i])))));
+  if (Math.random() < 1 / 3) queue.splice(1 + Math.floor(Math.random() * queue.length), 0, RARE);   // 稀有卡：平均三輪出現一次
+  if (queue[0] === last && queue.length > 1) [queue[0], queue[1]] = [queue[1], queue[0]];
+}
 function pick() {
-  let i;
-  do {
-    let r = Math.random() * WEIGHTS.reduce((a, b) => a + b, 0);
-    for (i = 0; i < WEIGHTS.length - 1 && (r -= WEIGHTS[i]) >= 0; i++);
-  } while (i === last);
+  if (!queue.length) refill();
+  let i = queue.shift();
   if (FORCE_RARE && last === -1) i = RARE;
   last = i;
   render(i);
+}
+function markSeen() {                                   // 刮開才算數
+  seen.add(cardKey(FORTUNES[last]));
+  try { localStorage.setItem(KEY, JSON.stringify([...seen])); } catch (_) {}
+  const total = FORTUNES.length - 1, n = [...seen].filter(k => k !== cardKey(FORTUNES[RARE])).length;
+  const star = seen.has(cardKey(FORTUNES[RARE])) ? '　⭐' : '';
+  const el = document.getElementById('count');
+  el.textContent = (n >= total ? `${total} / ${total}　全部刮過了` : `已刮到 ${n} / ${total} 種`) + star;
+  el.classList.add('show');
 }
 function render(i) {                                    // 把第 i 張卡的內容放到卡片上
   const [luck, emoji, text, pic, style] = FORTUNES[i];
@@ -211,7 +232,7 @@ function check() {
   if (clear / total > 0.5) reveal();
 }
 function reveal() {
-  revealed = true; cv.classList.add('done'); again.classList.add('show');
+  revealed = true; cv.classList.add('done'); again.classList.add('show'); markSeen();
   if (last === RARE) rare();
   else for (let i = 0; i < 26; i++) setTimeout(flake, i * 90);
 }
