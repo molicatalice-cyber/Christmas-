@@ -29,6 +29,7 @@
   .luck { font-size:15px; letter-spacing:.3em; color:var(--cream); background:var(--red); padding:4px 14px 4px 18px; border-radius:99px; }
   .emoji { font-size:54px; height:54px; margin:12px 0 10px; line-height:1; }
   .emoji.pic { height:50cqw; margin:10px 0 8px; }
+  .emoji.pic svg { height:100%; display:block; margin:0 auto; overflow:visible; }
   .emoji.pic img { height:100%; aspect-ratio:1/1; margin:0 auto; object-fit:cover; border-radius:14px; display:block; pointer-events:none; -webkit-user-drag:none; }
   .emoji.pic.short { height:41cqw; }
   .text.loud { font-size:min(30px,8.6cqw); line-height:1.4; }
@@ -82,6 +83,46 @@
   <button id="again">再刮一張</button>
 
 <script>
+const ELF = `<svg viewBox="0 0 220 150" fill="none" stroke="#5a1a20" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round">
+  <defs><filter id="wob" x="-5%" y="-5%" width="110%" height="110%"><feTurbulence type="fractalNoise" baseFrequency=".035" numOctaves="2" seed="4"/><feDisplacementMap in="SourceGraphic" scale="3.2"/></filter></defs>
+  <g filter="url(#wob)">
+    <!-- 地板 -->
+    <path d="M14 136 C70 133 150 138 208 135" stroke="#c9a98f" stroke-width="2"/>
+    <!-- 掛牌 -->
+    <path d="M30 6 L30 20 M62 6 L62 20" stroke-width="1.8"/>
+    <rect x="16" y="20" width="60" height="26" rx="4" fill="#fff8ee" transform="rotate(-4 46 33)"/>
+    <text x="46" y="38" font-size="11.5" text-anchor="middle" fill="#5a1a20" stroke="none" transform="rotate(-4 46 33)" font-family="'PingFang TC','Noto Sans TC',sans-serif" font-weight="700" letter-spacing="1">製作中</text>
+    <!-- 已寫好的卡片堆 -->
+    <rect x="160" y="118" width="34" height="8" rx="2" fill="#ffe9a8"/>
+    <rect x="158" y="110" width="34" height="8" rx="2" fill="#fff8ee" transform="rotate(-5 175 114)"/>
+    <rect x="162" y="102" width="34" height="8" rx="2" fill="#ffe9a8" transform="rotate(4 179 106)"/>
+    <rect x="159" y="94" width="34" height="8" rx="2" fill="#fff8ee" transform="rotate(-7 176 98)"/>
+    <!-- 散在地上的 -->
+    <rect x="22" y="122" width="26" height="10" rx="2" fill="#fff8ee" transform="rotate(-14 35 127)"/>
+    <rect x="40" y="126" width="26" height="8" rx="2" fill="#ffe9a8" transform="rotate(9 53 130)"/>
+    <!-- 鞋底 -->
+    <path d="M82 135 C74 126 82 119 92 123 C98 126 98 134 92 136 Z" fill="#3f6b4a"/>
+    <path d="M138 135 C146 126 138 119 128 123 C122 126 122 134 128 136 Z" fill="#3f6b4a"/>
+    <!-- 蹲著的背 -->
+    <path d="M74 132 C66 104 82 82 110 82 C138 82 154 104 146 132 C130 137 90 137 74 132 Z" fill="#b0363f"/>
+    <path d="M78 116 C98 121 122 121 142 116" stroke="#fbefe6" stroke-width="2"/>
+    <!-- 手肘（正在寫） -->
+    <path d="M146 112 C158 108 162 116 152 124" fill="#b0363f"/>
+    <path d="M166 84 l5 -4 M171 90 l6 -1 M163 78 l2 -6" stroke-width="1.8" stroke="#c9a98f"/>
+    <!-- 耳朵 -->
+    <path d="M88 70 C78 64 70 62 64 56 C66 68 76 78 88 80 Z" fill="#f1cfae"/>
+    <path d="M132 70 C142 64 150 62 156 56 C154 68 144 78 132 80 Z" fill="#f1cfae"/>
+    <!-- 後腦勺（頭髮） -->
+    <path d="M100 84 L100 92 M120 84 L120 92" stroke-width="2"/>
+    <rect x="101" y="80" width="18" height="12" fill="#f1cfae" stroke="none"/>
+    <path d="M85 76 C81 60 94 50 110 50 C126 50 139 60 135 76 C134 85 129 81 125 89 C121 82 116 91 110 88 C104 91 99 82 95 89 C91 81 86 85 85 76 Z" fill="#8a5632"/>
+    <path d="M98 74 C99 78 98 81 97 83 M110 75 C110 79 110 82 110 84 M122 74 C121 78 122 81 123 83" stroke="#5a3418" stroke-width="1.6"/>
+    <!-- 帽子 -->
+    <path d="M84 66 C86 44 100 30 118 24 C134 19 150 22 160 32 C146 30 138 36 136 46 C135 54 136 60 136 66 C120 60 100 60 84 66 Z" fill="#3f6b4a"/>
+    <path d="M82 68 C98 60 122 60 138 68 C139 73 138 76 136 78 C120 71 100 71 84 78 C82 76 81 73 82 68 Z" fill="#fff8ee"/>
+    <circle cx="163" cy="34" r="7" fill="#fff8ee"/>
+  </g>
+</svg>`;
 const FORTUNES = [
   ["大吉", "", "天氣真好～\n有你在真是好吉了…", "cat-sunny"],
   ["大吉", "", "天啊…你好漂亮…", "cat-gasp"],
@@ -97,9 +138,16 @@ const FORTUNES = [
   ["大吉", "", "認識你真好～", "sloth"],
   ["大吉", "", "神啊，請賜給我的朋友\n完美的一餐...", "marmot"],
   ["大吉", "", "愛你到爆炸...", "cat-helmet"],
+  // 後台的小精靈（手繪圖），他不知道自己被刮開了
+  ["大吉", "", "這張寫完就去尿尿。\n這張寫完⋯誒？我寫到哪了？", "elf"],
+  ["大吉", "", "魯道夫的鼻子到底為什麼會亮啦⋯\n沒有人覺得奇怪嗎？\n只有我嗎？？？", "elf"],
+  ["大吉", "", "阿鹿今天沒跟我打招呼。\n⋯我上禮拜有摸他的角。\n是因為那個嗎。不是吧。QAQ", "elf"],
+  ["大吉", "", "大吉大吉大吉大吉大⋯⋯\n⋯等一下剛剛那張我有寫嗎", "elf"],
+  ["大吉", "", "聖誕老人昨天看我一眼。就一眼。\n是餅乾的事嗎。就說不是我吃的！\n（看看左右）（偷擦嘴角）", "elf"],
+  ["大吉", "", "快加完班了、加油\n快加完班了～加加加油——\n你是最棒的小精靈！", "elf"],
   ["大吉（真）", "⭐", "這張真的是大吉。\n不要跟其他張說。"],
 ];
-FORTUNES.forEach(f => { if (f[3]) new Image().src = `img/${f[3]}.jpg`; });   // 圖片卡先載好，刮開才不會慢半拍
+FORTUNES.forEach(f => { if (f[3] && f[3] !== 'elf') new Image().src = `img/${f[3]}.jpg`; });   // 圖片卡先載好，刮開才不會慢半拍
 const RARE = FORTUNES.length - 1;                       // 最後一張是稀有卡
 const WEIGHTS = FORTUNES.map((_, i) => i === RARE ? 1 / 3 : 1);
 const FORCE_RARE = new URLSearchParams(location.search).has('ssr');   // 測試用：網址加 ?ssr
@@ -124,7 +172,7 @@ function render(i) {                                    // 把第 i 張卡的內
   document.getElementById('luck').textContent = luck;
   em.classList.toggle('pic', !!pic);
   em.classList.toggle('short', !!pic && text.split('\n').length >= 3);   // 字有三行時圖縮小一點
-  if (pic) em.innerHTML = `<img src="img/${pic}.jpg" alt="">`; else em.textContent = emoji;
+  if (pic === 'elf') em.innerHTML = ELF; else if (pic) em.innerHTML = `<img src="img/${pic}.jpg" alt="">`; else em.textContent = emoji;
   tx.textContent = text;
   tx.classList.toggle('loud', style === 'loud');
 }
