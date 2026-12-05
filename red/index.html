@@ -1,6 +1,234 @@
 <!doctype html>
-<html lang="zh-Hant"><head><meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1"><meta name="robots" content="noindex">
+<html lang="zh-Hant">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="robots" content="noindex">
+<meta name="theme-color" content="#f6efe3">
 <title>找找看</title>
-<style>body{margin:0;min-height:100dvh;display:flex;flex-direction:column;align-items:center;justify-content:center;background:#a3423f;color:#fbefe6;font-family:"PingFang TC","Noto Sans TC","Microsoft JhengHei",sans-serif;text-align:center;padding:24px}h1{font-size:24px;letter-spacing:.15em}p{opacity:.85}</style>
-</head><body><div style="font-size:60px">🎁</div><h1>找找看</h1><p>這一格還在包裝中，<br>到了那天再來打開吧。</p></body></html>
+<style>
+  :root { --bg:#f6efe3; --card:#fffdf9; --line:#e2d6c3; --green:#2f4a3a; --brown:#6b5646; --ink:#5a1a20; --red:#b0363f; --leaf:#3f6b4a; --paint:var(--red); }
+  body.green { --paint:var(--leaf); }
+  * { box-sizing:border-box; -webkit-tap-highlight-color:transparent; }
+  html,body { margin:0; min-height:100%; }
+  body {
+    background:var(--bg); color:var(--ink);
+    font-family:"Hiragino Maru Gothic ProN","PingFang TC","Noto Sans TC","Microsoft JhengHei",sans-serif;
+    display:flex; flex-direction:column; align-items:center; min-height:100dvh; padding:28px 16px 40px; text-align:center;
+  }
+  .wrap { width:min(100%,360px); display:flex; flex-direction:column; align-items:center; }
+  .scene { width:min(78vw,280px); }
+  .scene svg { width:100%; height:auto; display:block; overflow:visible; }
+  .say {
+    position:relative; width:100%; margin:6px 0 18px; padding:14px 16px; min-height:4.6em;
+    background:var(--card); border:1px solid var(--line); border-radius:18px;
+    font-size:16px; line-height:1.75; font-weight:700; white-space:pre-line;
+  }
+  .say::before { content:""; position:absolute; top:-8px; left:50%; margin-left:-7px; width:14px; height:14px; background:var(--card);
+    border-left:1px solid var(--line); border-top:1px solid var(--line); transform:rotate(45deg); border-radius:3px 0 0 0; }
+  .say.pop { animation:pop .22s ease-out; }
+  @keyframes pop { from { transform:scale(.96); opacity:.4; } to { transform:scale(1); opacity:1; } }
+  .fields { width:100%; display:flex; flex-direction:column; gap:10px; }
+  .field { display:flex; align-items:center; gap:10px; }
+  .dot { flex:none; width:14px; height:14px; border-radius:50%; border:2px solid var(--line); transition:background .25s, border-color .25s, transform .25s; }
+  .field.ok .dot { background:var(--paint); border-color:var(--paint); transform:scale(1.15); }
+  input {
+    flex:1; min-width:0; font:inherit; font-size:16px; color:var(--ink); background:var(--card);
+    border:1px solid var(--line); border-radius:14px; padding:12px 14px; outline:none; transition:border-color .2s;
+  }
+  input:focus { border-color:var(--paint); }
+  input::placeholder { color:#c3b5a3; }
+  button.main {
+    margin-top:18px; font:inherit; font-size:16px; font-weight:700; color:#fff8ee; background:var(--paint);
+    border:0; border-radius:99px; padding:12px 30px; cursor:pointer; transition:opacity .25s, transform .12s;
+  }
+  button.main:disabled { opacity:.28; cursor:default; }
+  button.main:not(:disabled):active { transform:scale(.96); }
+  [hidden] { display:none !important; }
+
+  .receipt {
+    width:92%; margin:8px 0 6px; padding:20px 20px 22px; text-align:left; position:relative;
+    background:#fffaf0; border:1px solid var(--line); border-radius:4px 6px 5px 7px; transform:rotate(-1.6deg);
+    box-shadow:0 8px 20px rgba(90,60,40,.13); animation:drop .45s cubic-bezier(.2,1.3,.4,1);
+  }
+  @keyframes drop { from { transform:translateY(-26px) rotate(4deg); opacity:0; } to { transform:rotate(-1.6deg); opacity:1; } }
+  .receipt h2 { margin:0 0 12px; text-align:center; font-size:20px; letter-spacing:.5em; padding-left:.5em; }
+  .receipt dl { margin:0; font-size:14px; line-height:1.7; }
+  .receipt dt { color:var(--brown); font-size:12px; letter-spacing:.1em; margin-top:8px; }
+  .receipt dd { margin:0; font-weight:700; word-break:break-word; }
+  .receipt dd.items { color:var(--paint); font-size:16px; }
+  .stamp { position:absolute; right:14px; bottom:12px; width:58px; height:58px; transform:rotate(-14deg); opacity:.82; }
+  .after { width:100%; margin-top:16px; display:flex; flex-direction:column; align-items:center; }
+  .after .say { margin-bottom:0; }
+  .after .say::before { display:none; }
+
+  .tip-row { position:relative; margin-top:26px; display:flex; flex-direction:column; align-items:center; }
+  .tip-btn { width:38px; height:38px; padding:0; border:0; border-radius:50%; background:#d9b65a; cursor:pointer; transform:rotate(-8deg);
+    box-shadow:0 2px 6px rgba(120,90,40,.22); transition:transform .15s; }
+  .tip-btn.nudge { animation:nudge 3.6s ease-in-out 1.5s infinite; }
+  @keyframes nudge { 0%,72%,100% { transform:rotate(-8deg) scale(1); } 78% { transform:rotate(10deg) scale(1.12); } 84% { transform:rotate(-14deg) scale(1.12); } 90% { transform:rotate(6deg) scale(1.06); } 95% { transform:rotate(-8deg) scale(1); } }
+  .tip-btn svg { width:100%; height:100%; display:block; fill:none; stroke:#fffaf0; stroke-width:1.7; stroke-linecap:round; stroke-linejoin:round; }
+  .tip { margin-top:14px; width:min(100%,320px); background:var(--card); border:1px solid var(--line); border-radius:16px; padding:14px 16px;
+    font-size:13.5px; line-height:1.9; color:var(--brown); text-align:left; white-space:pre-line; position:relative; animation:pop .2s ease-out; }
+  .tip::before { content:""; position:absolute; top:-7px; left:50%; margin-left:-6px; width:12px; height:12px; background:var(--card);
+    border-left:1px solid var(--line); border-top:1px solid var(--line); transform:rotate(45deg); border-radius:3px 0 0 0; }
+  @media (prefers-reduced-motion:reduce) { .tip-btn.nudge, .receipt, .say.pop { animation:none; } }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <div class="scene" aria-hidden="true">
+    <svg viewBox="0 0 220 150" fill="none" stroke="#5a1a20" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round">
+      <defs>
+        <filter id="wob" x="-5%" y="-5%" width="110%" height="110%"><feTurbulence type="fractalNoise" baseFrequency=".035" numOctaves="2" seed="7"/><feDisplacementMap in="SourceGraphic" scale="3"/></filter>
+        <clipPath id="inBucket"><path d="M146 92 L152 134 C162 138 184 138 194 134 L200 92 Z"/></clipPath>
+      </defs>
+      <g filter="url(#wob)">
+        <path d="M14 137 C70 134 150 139 208 136" stroke="#c9a98f" stroke-width="2"/>
+        <!-- 顏料桶 -->
+        <path d="M146 92 L152 134 C162 138 184 138 194 134 L200 92 Z" fill="#fffaf0"/>
+        <g clip-path="url(#inBucket)"><rect id="paint" x="140" y="140" width="66" height="60" fill="var(--paint)" stroke="none" style="transition:y .5s cubic-bezier(.3,1.4,.5,1)"/></g>
+        <path d="M146 92 L152 134 C162 138 184 138 194 134 L200 92 Z"/>
+        <ellipse cx="173" cy="92" rx="27" ry="5.5" fill="#fffaf0"/>
+        <path d="M148 90 C150 70 196 70 198 90" stroke-width="2"/>
+        <!-- 鞋 -->
+        <path d="M62 136 C54 127 62 120 72 124 C78 127 78 135 72 137 Z" fill="#3f6b4a"/>
+        <path d="M118 136 C126 127 118 120 108 124 C102 127 102 135 108 137 Z" fill="#3f6b4a"/>
+        <!-- 身體 -->
+        <path d="M58 133 C52 108 66 90 90 90 C114 90 128 108 122 133 C108 138 72 138 58 133 Z" fill="#b0363f"/>
+        <path d="M84 100 L90 108 L96 100" stroke="#fbefe6" stroke-width="2"/>
+        <!-- 手 -->
+        <path id="armL" d="M60 112 C48 104 44 92 50 84" />
+        <path id="armR" d="M120 112 C132 104 136 92 130 84" />
+        <!-- 耳朵 -->
+        <path d="M66 74 C56 68 48 66 42 60 C44 72 54 82 66 84 Z" fill="#f1cfae"/>
+        <path d="M114 74 C124 68 132 66 138 60 C136 72 126 82 114 84 Z" fill="#f1cfae"/>
+        <!-- 臉 -->
+        <path d="M64 78 C62 62 74 54 90 54 C106 54 118 62 116 78 C114 92 104 98 90 98 C76 98 66 92 64 78 Z" fill="#f1cfae"/>
+        <circle cx="80" cy="80" r="2.2" fill="#5a1a20" stroke="none"/><circle cx="100" cy="80" r="2.2" fill="#5a1a20" stroke="none"/>
+        <g id="worry"><path d="M74 73 L83 70 M97 70 L106 73" stroke-width="2"/><path d="M84 90 C87 87 93 87 96 90" stroke-width="2"/><path d="M109 66 C111 62 113 64 112 67" stroke="#8fb8d8" stroke-width="1.8"/></g>
+        <g id="smile" style="display:none"><path d="M83 87 C87 92 93 92 97 87" stroke-width="2"/><ellipse cx="74" cy="86" rx="4" ry="2.5" fill="#f0a9a0" stroke="none"/><ellipse cx="106" cy="86" rx="4" ry="2.5" fill="#f0a9a0" stroke="none"/></g>
+        <!-- 帽子 -->
+        <path d="M62 70 C64 48 78 34 96 28 C112 23 128 26 138 36 C124 34 116 40 114 50 C113 58 114 64 114 70 C98 64 78 64 62 70 Z" fill="#3f6b4a"/>
+        <path d="M60 72 C76 64 100 64 116 72 C117 77 116 80 114 82 C98 75 78 75 62 82 C60 80 59 77 60 72 Z" fill="#fff8ee"/>
+        <circle cx="141" cy="38" r="7" fill="#fff8ee"/>
+      </g>
+    </svg>
+  </div>
+
+  <!-- 借東西 -->
+  <section id="ask" style="width:100%">
+    <div class="say" id="say"></div>
+    <div class="fields" id="fields"></div>
+    <button class="main" id="lend" disabled></button>
+  </section>
+
+  <!-- 借據 -->
+  <section id="done" hidden style="width:100%; display:flex; flex-direction:column; align-items:center">
+    <div class="receipt" id="receipt">
+      <h2>借據</h2>
+      <dl>
+        <dt>茲向你借用</dt><dd class="items" id="rItems"></dd>
+        <dt>用途</dt><dd id="rUse"></dd>
+        <dt>歸還日期</dt><dd id="rDue"></dd>
+        <dt>借用人</dt><dd id="rWho"></dd>
+      </dl>
+      <svg class="stamp" viewBox="0 0 60 60" aria-hidden="true"><circle cx="30" cy="30" r="26" fill="none" stroke="var(--paint)" stroke-width="2.4"/><circle cx="30" cy="30" r="21" fill="none" stroke="var(--paint)" stroke-width="1"/><text x="30" y="27" text-anchor="middle" font-size="11" font-weight="700" fill="var(--paint)">後台</text><text x="30" y="41" text-anchor="middle" font-size="11" font-weight="700" fill="var(--paint)">已借</text></svg>
+    </div>
+    <div class="after">
+      <div class="say" id="say2"></div>
+      <button class="main" id="next" hidden></button>
+    </div>
+    <div class="tip-row">
+      <button class="tip-btn nudge" id="tipBtn" aria-label="小知識" aria-expanded="false" aria-controls="tip">
+        <svg viewBox="0 0 32 32" aria-hidden="true"><path d="M11.4 18.6C8.2 16.2 8 11.2 11 8.6C14 6 18.6 6.2 21.2 9C23.8 11.8 23.4 16.4 20.4 18.6L20.2 21.4L11.8 21.6Z"/><path d="M12.6 24.2L19.4 24"/><path d="M14 26.6L18 26.5"/><path d="M14 14L16 16.4L18.2 13.8"/></svg>
+      </button>
+      <div class="tip" id="tip" hidden></div>
+    </div>
+  </section>
+</div>
+
+<script>
+// ───────── 文案都在這裡，要改字改這一段就好 ─────────
+const COPY = {
+  red: {
+    ask: "完了完了完了紅色用完了。\n⋯誒？你在啊。剛好。\n你旁邊有沒有紅色的東西？借我三個。",
+    button: "借他",
+    use: "魯道夫的鼻子補色",
+    thanks: "夠了夠了。\n不要跟組長說是借的。",
+  },
+  green: {
+    comeBack: "⋯那個。\n綠色也沒了。",
+    comeBackButton: "好啦，借你",
+    ask: "綠色的。三個。\n拜託。",
+    button: "借他",
+    use: "我的帽子褪色了",
+    thanks: "謝謝。你人很好。\n我要回去寫大吉了。",
+  },
+  placeholders: ["第一個", "第二個", "第三個"],
+  reactions: ["這個可以。", "⋯這個算嗎。算。算啦。", "好好好再一個再一個。", "你旁邊這個顏色的東西怎麼這麼多。", "喔喔喔這個好。", "快快快。"],
+  due: "聖誕節後（大概）",
+  who: "後台小精靈",
+  tip: "剛剛那個其實是一個練習，叫做「定向」。\n多重迷走神經理論的說法是：\n人在很累、很空、什麼都不想動的時候，\n讓眼睛慢慢去找東西，\n是在告訴身體「這裡沒事」。\n哪天有那種感覺，再找三個紅色的就好。",
+};
+// ─────────────────────────────────────────────────
+
+const $ = id => document.getElementById(id);
+let round = 'red', filled = 0, pool = [];
+const inputs = COPY.placeholders.map((ph, i) => {
+  const row = document.createElement('div'); row.className = 'field';
+  const dot = document.createElement('span'); dot.className = 'dot';
+  const inp = document.createElement('input');
+  inp.type = 'text'; inp.maxLength = 14; inp.placeholder = ph; inp.autocomplete = 'off'; inp.enterKeyHint = i < 2 ? 'next' : 'done';
+  inp.setAttribute('aria-label', ph);
+  inp.addEventListener('input', update);
+  inp.addEventListener('keydown', e => { if (e.key === 'Enter') { e.preventDefault(); if (i < 2) inputs[i + 1].focus(); else { inp.blur(); if (!$('lend').disabled) $('lend').click(); } } });
+  row.append(dot, inp); $('fields').append(row);
+  return inp;
+});
+function say(el, text) { el.textContent = text; el.classList.remove('pop'); void el.offsetWidth; el.classList.add('pop'); }
+function face(happy) { $('smile').style.display = happy ? '' : 'none'; $('worry').style.display = happy ? 'none' : ''; }
+function setPaint(n) { $('paint').setAttribute('y', 140 - n * 15); }
+function update() {
+  const n = inputs.filter(i => i.value.trim()).length;
+  inputs.forEach(i => i.parentNode.classList.toggle('ok', !!i.value.trim()));
+  if (n > filled) {                                   // 多填了一格：桶子多一點，小精靈唸一句
+    if (!pool.length) pool = COPY.reactions.slice().sort(() => Math.random() - .5);
+    say($('say'), pool.pop());
+  }
+  filled = n; setPaint(n); $('lend').disabled = n < 3;
+}
+function start(r) {
+  round = r; filled = 0; document.body.classList.toggle('green', r === 'green');
+  inputs.forEach(i => { i.value = ''; i.parentNode.classList.remove('ok'); });
+  setPaint(0); face(false);
+  $('lend').textContent = COPY[r].button; $('lend').disabled = true;
+  say($('say'), COPY[r].ask);
+  $('done').hidden = true; $('ask').hidden = false;
+  window.scrollTo({ top: 0, behavior: 'smooth' });
+}
+$('lend').addEventListener('click', () => {
+  const items = inputs.map(i => i.value.trim()).filter(Boolean);
+  $('rItems').textContent = items.join('、');          // textContent：使用者打什麼就原樣顯示，不會被當成程式碼
+  $('rUse').textContent = COPY[round].use; $('rDue').textContent = COPY.due; $('rWho').textContent = COPY.who;
+  face(true); $('ask').hidden = true; $('done').hidden = false;
+  const r = $('receipt'); r.style.animation = 'none'; void r.offsetWidth; r.style.animation = '';
+  say($('say2'), COPY[round].thanks);
+  $('next').hidden = true;
+  if (round === 'red') setTimeout(() => {              // 過一下他又跑回來
+    if (round !== 'red' || $('done').hidden) return;
+    face(false); say($('say2'), COPY.green.comeBack);
+    $('next').textContent = COPY.green.comeBackButton; $('next').hidden = false;
+  }, 2600);
+});
+$('next').addEventListener('click', () => start('green'));
+$('tip').textContent = COPY.tip;
+$('tipBtn').addEventListener('click', () => {
+  const open = $('tip').hidden; $('tip').hidden = !open; $('tipBtn').setAttribute('aria-expanded', open);
+  $('tipBtn').classList.remove('nudge');
+  if (open) $('tip').scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+});
+start('red');
+</script>
+</body>
+</html>
