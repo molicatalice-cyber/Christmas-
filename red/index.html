@@ -53,6 +53,8 @@
   }
   button.main:disabled { opacity:.28; cursor:default; }
   button.main:not(:disabled):active { transform:scale(.96); }
+  button.alt { margin-top:12px; font:inherit; font-size:14px; color:var(--brown); background:transparent; border:1px solid var(--line); border-radius:99px; padding:10px 18px; cursor:pointer; line-height:1.5; max-width:100%; }
+  button.alt:active { background:rgba(0,0,0,.04); }
   [hidden] { display:none !important; }
 
   .receipt {
@@ -150,6 +152,7 @@
     <div class="after">
       <div class="say" id="say2"></div>
       <button class="main" id="next" hidden></button>
+      <button class="alt" id="skip" hidden></button>
     </div>
     <div class="tip-row">
       <button class="tip-btn nudge" id="tipBtn" aria-label="小知識" aria-expanded="false" aria-controls="tip">
@@ -164,33 +167,40 @@
 // ───────── 文案都在這裡，要改字改這一段就好 ─────────
 const COPY = {
   red: {
-    look: "完了完了完了紅色用完了。\n⋯誒？你在啊。剛好。借我三個紅色的東西。\n不要用想的！抬頭，用眼睛找！",
-    lookButton: "找到三個了",
-    ask: "是什麼是什麼。快說。",
-    button: "借他",
+    look: "痾啊啊完了完了紅色用完了～～\n咦？你在阿？太好了救救救救！！！\n借我三個紅色的東西！\n腦袋裡想的不能用啊，要在房間裡找",
+    lookButton: "喔喔好吧我幫你",
+    ask: "你找到了什麼QAQ\n紅色紅色～～～拜託了",
+    button: "喏，拿去吧",
     use: "魯道夫的鼻子補色",
-    thanks: "夠了夠了。\n不要跟組長說是借的。",
+    thanks: "要幫我保密喔QQ",
   },
   green: {
-    comeBack: "⋯那個。\n綠色也沒了。",
-    comeBackButton: "好啦，借你",
-    look: "綠色的。三個。拜託。\n一樣，不要用想的，用眼睛找。",
-    lookButton: "找到三個了",
-    ask: "是什麼是什麼。",
-    button: "借他",
+    comeBack: "⋯那個（搓手手）\n綠色也沒了，欸嘿。",
+    comeBackButton: "好啦，我再去找找",
+    declineButton: "那好可憐，不過自己工作自己做，欸嘿",
+    declined: "⋯⋯\n好吧QAQ\n（默默回去寫大吉）",                       // ← 我補的底稿
+    look: "嗚嗚嗚謝謝謝謝！！！\n借我三個綠色的東西！\n一樣喔，腦袋裡想的不能用，要在房間裡找",   // ← 我補的底稿
+    lookButton: "喔喔好吧我幫你",
+    ask: "你找到了什麼QAQ\n綠色綠色～～～拜託了",
+    button: "喏，拿去吧",
     use: "我的帽子褪色了",
-    thanks: "謝謝。你人很好。\n我要回去寫大吉了。",
+    thanks: "謝謝你QQ\n我要回去寫大吉了！！",                           // ← 我補的底稿
   },
   placeholders: ["看到的第一個", "第二個", "第三個"],
-  reactions: ["這個可以。", "⋯這個算嗎。算。算啦。", "好好好再一個再一個。", "你旁邊這個顏色的東西怎麼這麼多。", "喔喔喔這個好。", "快快快。"],
+  // 填到第幾格唸哪幾句（隨機挑一句）；句子裡的「紅色」在綠色那輪會自動換成「綠色」
+  reactions: [
+    ["這個可以！！！", "哇你好會找紅色的東西！", "嗚嗚嗚我愛我的工作QAQ"],
+    ["還差一個只差一個！！哇哈哈哈", "痾啊快收集齊了！！"],
+    ["大恩人聖誕村全體員工謝謝你…啊不對不能讓他們知道", "謝謝你QQ"],
+  ],
   due: "聖誕節後（大概）",
   who: "後台小精靈",
-  tip: "剛剛那個其實是一個練習，叫做「定向」。\n多重迷走神經理論的說法是：\n人在很累、很空、什麼都不想動的時候，\n讓眼睛慢慢去找東西，\n是在告訴身體「這裡沒事」。\n哪天有那種感覺，再找三個紅色的就好。",
+  tip: "一點可能用得到但希望用不到的小知識：\n定向練習——感覺很累、無力、退縮和麻木時，用眼睛慢慢地在空間裡找物品，會向身體釋放安全的訊號。\n\n「你在這裡」、「你現在很安全」。\n\n需要時，隨時可以做❤️",
 };
 // ─────────────────────────────────────────────────
 
 const $ = id => document.getElementById(id);
-let round = 'red', filled = 0, pool = [];
+let round = 'red', filled = 0, lastLine = '';
 const inputs = COPY.placeholders.map((ph, i) => {
   const row = document.createElement('div'); row.className = 'field';
   const dot = document.createElement('span'); dot.className = 'dot';
@@ -209,8 +219,9 @@ function update() {
   const n = inputs.filter(i => i.value.trim()).length;
   inputs.forEach(i => i.parentNode.classList.toggle('ok', !!i.value.trim()));
   if (n > filled) {                                   // 多填了一格：桶子多一點，小精靈唸一句
-    if (!pool.length) pool = COPY.reactions.slice().sort(() => Math.random() - .5);
-    say($('say'), pool.pop());
+    const opts = COPY.reactions[Math.min(n, 3) - 1].filter(t => t !== lastLine);
+    lastLine = opts[Math.floor(Math.random() * opts.length)];
+    say($('say'), round === 'green' ? lastLine.replaceAll('紅色', '綠色') : lastLine);
   }
   filled = n; setPaint(n); $('lend').disabled = n < 3;
 }
@@ -231,14 +242,16 @@ $('lend').addEventListener('click', () => {
   face(true); $('ask').hidden = true; $('done').hidden = false;
   const r = $('receipt'); r.style.animation = 'none'; void r.offsetWidth; r.style.animation = '';
   say($('say2'), COPY[round].thanks);
-  $('next').hidden = true;
+  $('next').hidden = true; $('skip').hidden = true;
   if (round === 'red') setTimeout(() => {              // 過一下他又跑回來
     if (round !== 'red' || $('done').hidden) return;
     face(false); say($('say2'), COPY.green.comeBack);
     $('next').textContent = COPY.green.comeBackButton; $('next').hidden = false;
+    $('skip').textContent = COPY.green.declineButton; $('skip').hidden = false;
   }, 2600);
 });
 $('next').addEventListener('click', () => start('green'));
+$('skip').addEventListener('click', () => { $('next').hidden = true; $('skip').hidden = true; say($('say2'), COPY.green.declined); });
 $('found').addEventListener('click', () => {            // 看完了才出現輸入框
   $('found').hidden = true; $('typing').hidden = false;
   say($('say'), COPY[round].ask);
