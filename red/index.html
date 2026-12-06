@@ -20,7 +20,9 @@
   .scene { width:min(78vw,280px); }
   .wrap { position:relative; }
   .scene svg { width:100%; height:auto; display:block; overflow:visible; }
-  .scene-slot { width:min(78vw,280px); aspect-ratio:220/150; }
+  .scene-slot { width:min(78vw,280px); aspect-ratio:220/150; position:relative; }
+  .heart { position:absolute; z-index:6; color:#e37f86; pointer-events:none; opacity:0; animation:heart 1.7s ease-out forwards; }
+  @keyframes heart { 0% { opacity:0; transform:translate(0,6px) scale(.5); } 20% { opacity:1; } 100% { opacity:0; transform:translate(var(--dx),-54px) scale(1.15); } }
   .scene { position:absolute; left:50%; transform:translateX(-50%); transition:width .25s; z-index:5; }
   body.typing .scene { position:fixed; top:0; left:50%; width:100vw; padding:6px 0 4px; background:linear-gradient(var(--bg) 88%, rgba(246,239,227,0)); transition:none; }
   body.typing .scene svg { width:150px; margin:0 auto; }
@@ -118,6 +120,7 @@
         <path d="M64 78 C62 62 74 54 90 54 C106 54 118 62 116 78 C114 92 104 98 90 98 C76 98 66 92 64 78 Z" fill="#f1cfae"/>
         <circle cx="80" cy="80" r="2.2" fill="#5a1a20" stroke="none"/><circle cx="100" cy="80" r="2.2" fill="#5a1a20" stroke="none"/>
         <g id="worry"><path d="M74 73 L83 70 M97 70 L106 73" stroke-width="2"/><path d="M84 90 C87 87 93 87 96 90" stroke-width="2"/><path d="M109 66 C111 62 113 64 112 67" stroke="#8fb8d8" stroke-width="1.8"/></g>
+        <g id="awk" style="display:none"><path d="M75 72 L83 71 M97 71 L105 72" stroke-width="2"/><path d="M82 88 C85 91 87 87 90 89 C93 91 95 87 98 88" stroke-width="2"/><ellipse cx="74" cy="86" rx="4" ry="2.5" fill="#f0a9a0" stroke="none"/><ellipse cx="106" cy="86" rx="4" ry="2.5" fill="#f0a9a0" stroke="none"/><path d="M109 66 C111 62 113 64 112 67" stroke="#8fb8d8" stroke-width="1.8"/></g>
         <g id="smile" style="display:none"><path d="M83 87 C87 92 93 92 97 87" stroke-width="2"/><ellipse cx="74" cy="86" rx="4" ry="2.5" fill="#f0a9a0" stroke="none"/><ellipse cx="106" cy="86" rx="4" ry="2.5" fill="#f0a9a0" stroke="none"/></g>
         <!-- 帽子 -->
         <path d="M62 70 C64 48 78 34 96 28 C112 23 128 26 138 36 C124 34 116 40 114 50 C113 58 114 64 114 70 C98 64 78 64 62 70 Z" fill="#3f6b4a"/>
@@ -178,7 +181,7 @@ const COPY = {
     comeBack: "⋯那個（搓手手）\n綠色也沒了，欸嘿。",
     comeBackButton: "好啦，我再去找找",
     declineButton: "那好可憐，不過自己工作自己做，欸嘿",
-    declined: "⋯⋯\n好吧QAQ\n（默默回去寫大吉）",                       // ← 我補的底稿
+    declined: "也是啦，欸嘿。\n那我自己去找！掰掰～",                       // ← 我補的底稿
     look: "嗚嗚嗚謝謝謝謝！！！\n借我三個綠色的東西！\n一樣喔，腦袋裡想的不能用，要在房間裡找",   // ← 我補的底稿
     lookButton: "喔喔好吧我幫你",
     ask: "你找到了什麼QAQ\n綠色綠色～～～拜託了",
@@ -213,7 +216,18 @@ const inputs = COPY.placeholders.map((ph, i) => {
   return inp;
 });
 function say(el, text) { el.textContent = text; el.classList.remove('pop'); void el.offsetWidth; el.classList.add('pop'); }
-function face(happy) { $('smile').style.display = happy ? '' : 'none'; $('worry').style.display = happy ? 'none' : ''; }
+function face(mode) { for (const id of ['worry', 'smile', 'awk']) $(id).style.display = id === mode ? '' : 'none'; }   // worry 慌張／smile 開心／awk 尷尬的笑
+function hearts() {                                     // 開心的時候冒幾顆愛心
+  if (matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+  const slot = document.querySelector('.scene-slot');
+  for (let i = 0; i < 6; i++) {
+    const h = document.createElement('span'); h.className = 'heart'; h.textContent = '♥';
+    h.style.left = 22 + Math.random() * 30 + '%'; h.style.top = 18 + Math.random() * 22 + '%';
+    h.style.fontSize = 12 + Math.random() * 10 + 'px'; h.style.animationDelay = i * 0.16 + 's';
+    h.style.setProperty('--dx', (Math.random() * 40 - 20) + 'px');
+    slot.appendChild(h); h.addEventListener('animationend', () => h.remove());
+  }
+}
 function setPaint(n) { $('paint').setAttribute('y', 140 - n * 15); }
 function update() {
   const n = inputs.filter(i => i.value.trim()).length;
@@ -224,11 +238,12 @@ function update() {
     say($('say'), round === 'green' ? lastLine.replaceAll('紅色', '綠色') : lastLine);
   }
   filled = n; setPaint(n); $('lend').disabled = n < 3;
+  face(n >= 3 ? 'smile' : round === 'red' ? 'worry' : 'awk');
 }
 function start(r) {
   round = r; filled = 0; document.body.classList.toggle('green', r === 'green');
   inputs.forEach(i => { i.value = ''; i.parentNode.classList.remove('ok'); });
-  setPaint(0); face(false);
+  setPaint(0); face(r === 'red' ? 'worry' : 'smile');
   $('lend').textContent = COPY[r].button; $('lend').disabled = true;
   $('found').textContent = COPY[r].lookButton; $('found').hidden = false; $('typing').hidden = true;
   say($('say'), COPY[r].look);
@@ -239,19 +254,19 @@ $('lend').addEventListener('click', () => {
   const items = inputs.map(i => i.value.trim()).filter(Boolean);
   $('rItems').textContent = items.join('、');          // textContent：使用者打什麼就原樣顯示，不會被當成程式碼
   $('rUse').textContent = COPY[round].use; $('rDue').textContent = COPY.due; $('rWho').textContent = COPY.who;
-  face(true); $('ask').hidden = true; $('done').hidden = false;
+  face('smile'); hearts(); $('ask').hidden = true; $('done').hidden = false;
   const r = $('receipt'); r.style.animation = 'none'; void r.offsetWidth; r.style.animation = '';
   say($('say2'), COPY[round].thanks);
   $('next').hidden = true; $('skip').hidden = true;
   if (round === 'red') setTimeout(() => {              // 過一下他又跑回來
     if (round !== 'red' || $('done').hidden) return;
-    face(false); say($('say2'), COPY.green.comeBack);
+    face('awk'); say($('say2'), COPY.green.comeBack);
     $('next').textContent = COPY.green.comeBackButton; $('next').hidden = false;
     $('skip').textContent = COPY.green.declineButton; $('skip').hidden = false;
   }, 2600);
 });
 $('next').addEventListener('click', () => start('green'));
-$('skip').addEventListener('click', () => { $('next').hidden = true; $('skip').hidden = true; say($('say2'), COPY.green.declined); });
+$('skip').addEventListener('click', () => { $('next').hidden = true; $('skip').hidden = true; face('awk'); say($('say2'), COPY.green.declined); });
 $('found').addEventListener('click', () => {            // 看完了才出現輸入框
   $('found').hidden = true; $('typing').hidden = false;
   say($('say'), COPY[round].ask);
