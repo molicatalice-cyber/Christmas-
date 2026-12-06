@@ -18,7 +18,16 @@
   }
   .wrap { width:min(100%,360px); display:flex; flex-direction:column; align-items:center; }
   .scene { width:min(78vw,280px); }
+  .wrap { position:relative; }
   .scene svg { width:100%; height:auto; display:block; overflow:visible; }
+  .scene-slot { width:min(78vw,280px); aspect-ratio:220/150; }
+  .scene { position:absolute; left:50%; transform:translateX(-50%); transition:width .25s; z-index:5; }
+  body.typing .scene { position:fixed; top:0; left:50%; width:100vw; padding:6px 0 4px; background:linear-gradient(var(--bg) 88%, rgba(246,239,227,0)); transition:none; }
+  body.typing .scene svg { width:150px; margin:0 auto; }
+  body.typing .wrap { padding-bottom:70vh; }
+  body.typing .say { padding:10px 14px; min-height:0; font-size:15px; margin-bottom:12px; }
+  body.typing .fields { gap:8px; }
+  body.typing input { padding:10px 14px; }
   .say {
     position:relative; width:100%; margin:6px 0 18px; padding:14px 16px; min-height:4.6em;
     background:var(--card); border:1px solid var(--line); border-radius:18px;
@@ -77,7 +86,7 @@
 </head>
 <body>
 <div class="wrap">
-  <div class="scene" aria-hidden="true">
+  <div class="scene-slot"><div class="scene" aria-hidden="true">
     <svg viewBox="0 0 220 150" fill="none" stroke="#5a1a20" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round">
       <defs>
         <filter id="wob" x="-5%" y="-5%" width="110%" height="110%"><feTurbulence type="fractalNoise" baseFrequency=".035" numOctaves="2" seed="7"/><feDisplacementMap in="SourceGraphic" scale="3"/></filter>
@@ -114,13 +123,16 @@
         <circle cx="141" cy="38" r="7" fill="#fff8ee"/>
       </g>
     </svg>
-  </div>
+  </div></div>
 
   <!-- 借東西 -->
   <section id="ask" style="width:100%">
     <div class="say" id="say"></div>
-    <div class="fields" id="fields"></div>
-    <button class="main" id="lend" disabled></button>
+    <button class="main" id="found"></button>
+    <div id="typing" hidden>
+      <div class="fields" id="fields"></div>
+      <button class="main" id="lend" disabled></button>
+    </div>
   </section>
 
   <!-- 借據 -->
@@ -152,7 +164,9 @@
 // ───────── 文案都在這裡，要改字改這一段就好 ─────────
 const COPY = {
   red: {
-    ask: "完了完了完了紅色用完了。\n⋯誒？你在啊。剛好。\n你旁邊有沒有紅色的東西？借我三個。",
+    look: "完了完了完了紅色用完了。\n⋯誒？你在啊。剛好。借我三個紅色的東西。\n不要用想的！抬頭，用眼睛找！",
+    lookButton: "找到三個了",
+    ask: "是什麼是什麼。快說。",
     button: "借他",
     use: "魯道夫的鼻子補色",
     thanks: "夠了夠了。\n不要跟組長說是借的。",
@@ -160,12 +174,14 @@ const COPY = {
   green: {
     comeBack: "⋯那個。\n綠色也沒了。",
     comeBackButton: "好啦，借你",
-    ask: "綠色的。三個。\n拜託。",
+    look: "綠色的。三個。拜託。\n一樣，不要用想的，用眼睛找。",
+    lookButton: "找到三個了",
+    ask: "是什麼是什麼。",
     button: "借他",
     use: "我的帽子褪色了",
     thanks: "謝謝。你人很好。\n我要回去寫大吉了。",
   },
-  placeholders: ["第一個", "第二個", "第三個"],
+  placeholders: ["看到的第一個", "第二個", "第三個"],
   reactions: ["這個可以。", "⋯這個算嗎。算。算啦。", "好好好再一個再一個。", "你旁邊這個顏色的東西怎麼這麼多。", "喔喔喔這個好。", "快快快。"],
   due: "聖誕節後（大概）",
   who: "後台小精靈",
@@ -203,7 +219,8 @@ function start(r) {
   inputs.forEach(i => { i.value = ''; i.parentNode.classList.remove('ok'); });
   setPaint(0); face(false);
   $('lend').textContent = COPY[r].button; $('lend').disabled = true;
-  say($('say'), COPY[r].ask);
+  $('found').textContent = COPY[r].lookButton; $('found').hidden = false; $('typing').hidden = true;
+  say($('say'), COPY[r].look);
   $('done').hidden = true; $('ask').hidden = false;
   window.scrollTo({ top: 0, behavior: 'smooth' });
 }
@@ -222,6 +239,33 @@ $('lend').addEventListener('click', () => {
   }, 2600);
 });
 $('next').addEventListener('click', () => start('green'));
+$('found').addEventListener('click', () => {            // 看完了才出現輸入框
+  $('found').hidden = true; $('typing').hidden = false;
+  say($('say'), COPY[round].ask);
+  inputs[0].focus({ preventScroll: true }); pin();
+});
+
+// ── 打字時鍵盤會把畫面往上推：把小精靈和桶子縮小釘在看得到的最上面 ──
+const scene = document.querySelector('.scene'), vv = window.visualViewport;
+let typingTimer;
+function place() { scene.style.transform = document.body.classList.contains('typing') ? `translate(-50%, ${vv ? vv.offsetTop : 0}px)` : ''; }
+function pin() {
+  clearTimeout(typingTimer);
+  document.body.classList.add('typing'); place();
+  setTimeout(() => {                                    // 等鍵盤升起來，再把對話框和輸入框捲到小精靈正下方
+    if (!document.body.classList.contains('typing')) return;
+    const bar = scene.getBoundingClientRect().height, viewH = vv ? vv.height : innerHeight, act = document.activeElement;
+    let y = $('say').getBoundingClientRect().top + scrollY - bar - 4;
+    if (act && act.tagName === 'INPUT') {
+      const over = act.getBoundingClientRect().bottom + scrollY - y + 10 - viewH;
+      if (over > 0) y += over;
+    }
+    window.scrollTo({ top: Math.max(0, y), behavior: 'smooth' });
+  }, 380);
+}
+function unpin() { typingTimer = setTimeout(() => { document.body.classList.remove('typing'); place(); }, 120); }
+inputs.forEach(i => { i.addEventListener('focus', pin); i.addEventListener('blur', unpin); });
+if (vv) { vv.addEventListener('scroll', place); vv.addEventListener('resize', place); }
 $('tip').textContent = COPY.tip;
 $('tipBtn').addEventListener('click', () => {
   const open = $('tip').hidden; $('tip').hidden = !open; $('tipBtn').setAttribute('aria-expanded', open);
