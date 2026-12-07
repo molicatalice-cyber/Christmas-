@@ -1,6 +1,189 @@
 <!doctype html>
-<html lang="zh-Hant"><head><meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1"><meta name="robots" content="noindex">
+<html lang="zh-Hant">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="robots" content="noindex">
+<meta name="theme-color" content="#f6efe3">
 <title>聖誕冷知識</title>
-<style>body{margin:0;min-height:100dvh;display:flex;flex-direction:column;align-items:center;justify-content:center;background:#a3423f;color:#fbefe6;font-family:"PingFang TC","Noto Sans TC","Microsoft JhengHei",sans-serif;text-align:center;padding:24px}h1{font-size:24px;letter-spacing:.15em}p{opacity:.85}</style>
-</head><body><div style="font-size:60px">🎁</div><h1>聖誕冷知識</h1><p>這一格還在包裝中，<br>到了那天再來打開吧。</p></body></html>
+<style>
+  :root { --bg:#f6efe3; --card:#fffdf9; --line:#e2d6c3; --brown:#6b5646; --ink:#5a1a20; --red:#b0363f; --leaf:#3f6b4a; }
+  * { box-sizing:border-box; -webkit-tap-highlight-color:transparent; }
+  html,body { margin:0; min-height:100%; }
+  body {
+    background:var(--bg); color:var(--ink);
+    font-family:"Hiragino Maru Gothic ProN","PingFang TC","Noto Sans TC","Microsoft JhengHei",sans-serif;
+    display:flex; flex-direction:column; align-items:center; min-height:100dvh; padding:24px 16px 40px; text-align:center;
+  }
+  .wrap { width:min(100%,360px); display:flex; flex-direction:column; align-items:center; }
+  .dots { display:flex; gap:8px; margin-bottom:6px; min-height:12px; }
+  .dots i { width:10px; height:10px; border-radius:50%; border:2px solid var(--line); transition:background .25s, border-color .25s; }
+  .dots i.now { border-color:var(--ink); }
+  .dots i.done { background:var(--ink); border-color:var(--ink); }
+  .scene { width:min(74vw,260px); position:relative; }
+  .scene svg { width:100%; height:auto; display:block; overflow:visible; }
+  .steam { animation:steam 2.6s ease-in-out infinite; }
+  @keyframes steam { 0%,100% { opacity:.35; transform:translateY(2px); } 50% { opacity:1; transform:translateY(-2px); } }
+  .say {
+    position:relative; width:100%; margin:6px 0 16px; padding:16px 16px; min-height:5.2em;
+    background:var(--card); border:1px solid var(--line); border-radius:18px;
+    font-size:16px; line-height:1.75; font-weight:700; white-space:pre-line;
+    display:flex; flex-direction:column; justify-content:center; gap:6px;
+  }
+  .say::before { content:""; position:absolute; top:-8px; left:50%; margin-left:-7px; width:14px; height:14px; background:var(--card);
+    border-left:1px solid var(--line); border-top:1px solid var(--line); transform:rotate(45deg); border-radius:3px 0 0 0; }
+  .say.pop { animation:pop .22s ease-out; }
+  @keyframes pop { from { transform:scale(.96); opacity:.4; } to { transform:scale(1); opacity:1; } }
+  .say .pre { font-size:13px; font-weight:400; color:var(--brown); }
+  .say .fact { font-size:14px; font-weight:400; color:var(--brown); line-height:1.8; }
+  .say .you { font-size:14px; }
+  .verdict { align-self:center; font-size:13px; letter-spacing:.3em; padding:2px 10px 2px 14px; border-radius:99px; color:#fff8ee; }
+  .verdict.t { background:var(--leaf); } .verdict.f { background:var(--red); }
+  .row { display:flex; gap:12px; width:100%; }
+  button { font:inherit; cursor:pointer; }
+  button.pick { flex:1; font-size:16px; font-weight:700; color:#fff8ee; border:0; border-radius:99px; padding:13px 8px; transition:transform .12s; }
+  button.pick:active { transform:scale(.96); }
+  #yes { background:var(--leaf); } #no { background:var(--red); }
+  button.main { font-size:16px; font-weight:700; color:#fff8ee; background:var(--ink); border:0; border-radius:99px; padding:12px 30px; transition:transform .12s; }
+  button.main:active { transform:scale(.96); }
+  button.alt { margin-top:14px; font-size:14px; color:var(--brown); background:transparent; border:1px solid var(--line); border-radius:99px; padding:9px 18px; }
+  [hidden] { display:none !important; }
+  .badge {
+    width:86%; margin:6px 0 4px; padding:18px 20px 20px; background:#fffaf0; border:1px solid var(--line); border-radius:12px;
+    transform:rotate(-1.6deg); box-shadow:0 8px 20px rgba(90,60,40,.13); animation:drop .45s cubic-bezier(.2,1.3,.4,1); position:relative;
+  }
+  .badge::before { content:""; position:absolute; top:9px; left:50%; margin-left:-14px; width:28px; height:7px; border-radius:99px; background:var(--bg); border:1px solid var(--line); }
+  @keyframes drop { from { transform:translateY(-26px) rotate(4deg); opacity:0; } to { transform:rotate(-1.6deg); opacity:1; } }
+  .badge small { display:block; margin-top:12px; font-size:12px; letter-spacing:.3em; color:var(--brown); }
+  .badge b { display:block; margin-top:6px; font-size:22px; letter-spacing:.06em; color:var(--red); }
+  .heart { position:absolute; z-index:6; color:#e37f86; pointer-events:none; opacity:0; animation:heart 1.7s ease-out forwards; }
+  @keyframes heart { 0% { opacity:0; transform:translate(0,6px) scale(.5); } 20% { opacity:1; } 100% { opacity:0; transform:translate(var(--dx),-54px) scale(1.15); } }
+  @media (prefers-reduced-motion:reduce) { .steam, .badge, .say.pop { animation:none; } }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <div class="dots" id="dots"></div>
+  <div class="scene" id="scene" aria-hidden="true">
+    <svg viewBox="0 0 220 150" fill="none" stroke="#5a1a20" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round">
+      <defs>
+        <filter id="wob" x="-5%" y="-5%" width="110%" height="110%"><feTurbulence type="fractalNoise" baseFrequency=".035" numOctaves="2" seed="7"/><feDisplacementMap in="SourceGraphic" scale="3"/></filter>
+      </defs>
+      <g filter="url(#wob)">
+        <path d="M14 137 C70 134 150 139 208 136" stroke="#c9a98f" stroke-width="2"/>
+        <!-- 熱可可 -->
+        <path d="M150 104 L153 132 C160 136 178 136 185 132 L188 104 Z" fill="#fffaf0"/>
+        <ellipse cx="169" cy="104" rx="19" ry="4.5" fill="#8a5632"/>
+        <path d="M188 110 C200 108 201 124 187 124" />
+        <path d="M160 92 C156 86 164 82 160 76 M171 92 C167 86 175 82 171 76 M181 92 C177 86 185 82 181 76" stroke="#c9a98f" stroke-width="2" class="steam"/>
+        <!-- 鞋 -->
+        <path d="M62 136 C54 127 62 120 72 124 C78 127 78 135 72 137 Z" fill="#3f6b4a"/>
+        <path d="M118 136 C126 127 118 120 108 124 C102 127 102 135 108 137 Z" fill="#3f6b4a"/>
+        <!-- 身體 -->
+        <path d="M58 133 C52 108 66 90 90 90 C114 90 128 108 122 133 C108 138 72 138 58 133 Z" fill="#b0363f"/>
+        <path d="M84 100 L90 108 L96 100" stroke="#fbefe6" stroke-width="2"/>
+        <!-- 手 -->
+        <path id="armL" d="M60 112 C48 104 44 92 50 84" />
+        <path id="armR" d="M120 112 C132 104 136 92 130 84" />
+        <!-- 耳朵 -->
+        <path d="M66 74 C56 68 48 66 42 60 C44 72 54 82 66 84 Z" fill="#f1cfae"/>
+        <path d="M114 74 C124 68 132 66 138 60 C136 72 126 82 114 84 Z" fill="#f1cfae"/>
+        <!-- 臉 -->
+        <path d="M64 78 C62 62 74 54 90 54 C106 54 118 62 116 78 C114 92 104 98 90 98 C76 98 66 92 64 78 Z" fill="#f1cfae"/>
+        <circle cx="80" cy="80" r="2.2" fill="#5a1a20" stroke="none"/><circle cx="100" cy="80" r="2.2" fill="#5a1a20" stroke="none"/>
+        <g id="worry"><path d="M74 73 L83 70 M97 70 L106 73" stroke-width="2"/><path d="M84 90 C87 87 93 87 96 90" stroke-width="2"/><path d="M109 66 C111 62 113 64 112 67" stroke="#8fb8d8" stroke-width="1.8"/></g>
+        <g id="awk" style="display:none"><path d="M75 72 L83 71 M97 71 L105 72" stroke-width="2"/><path d="M82 88 C85 91 87 87 90 89 C93 91 95 87 98 88" stroke-width="2"/><ellipse cx="74" cy="86" rx="4" ry="2.5" fill="#f0a9a0" stroke="none"/><ellipse cx="106" cy="86" rx="4" ry="2.5" fill="#f0a9a0" stroke="none"/><path d="M109 66 C111 62 113 64 112 67" stroke="#8fb8d8" stroke-width="1.8"/></g>
+        <g id="smile" style="display:none"><path d="M83 87 C87 92 93 92 97 87" stroke-width="2"/><ellipse cx="74" cy="86" rx="4" ry="2.5" fill="#f0a9a0" stroke="none"/><ellipse cx="106" cy="86" rx="4" ry="2.5" fill="#f0a9a0" stroke="none"/></g>
+        <!-- 帽子 -->
+        <path d="M62 70 C64 48 78 34 96 28 C112 23 128 26 138 36 C124 34 116 40 114 50 C113 58 114 64 114 70 C98 64 78 64 62 70 Z" fill="#3f6b4a"/>
+        <path d="M60 72 C76 64 100 64 116 72 C117 77 116 80 114 82 C98 75 78 75 62 82 C60 80 59 77 60 72 Z" fill="#fff8ee"/>
+        <circle cx="141" cy="38" r="7" fill="#fff8ee"/>
+      </g>
+    </svg>
+  </div>
+  <div class="say" id="say"></div>
+  <div class="row" id="picks" hidden><button class="pick" id="yes"></button><button class="pick" id="no"></button></div>
+  <button class="main" id="go"></button>
+  <div class="badge" id="badge" hidden><small id="bLabel"></small><b id="bTitle"></b></div>
+  <button class="alt" id="again" hidden></button>
+</div>
+
+<script>
+// ───────── 文案都在這裡，要改字改這一段就好 ─────────
+const COPY = {
+  intro: "噓——我在休息。\n欸我跟你說，我聽到一些事。",
+  introButton: "什麼事",
+  pre: "我聽說⋯",
+  yes: "真的吧",
+  no: "你亂講",
+  // t: true = 這個傳聞是真的
+  rumors: [
+    { say: "十二月還有角的馴鹿，\n幾乎都是女生。", t: true,  fact: "公鹿的角入冬就掉了，母鹿的會留到春天。\n所以拉雪橇的那幾隻⋯" },
+    { say: "聖誕老人穿紅色，\n是可口可樂發明的。", t: false, fact: "可口可樂的廣告之前，他就已經穿紅色了。\n廣告只是讓這個樣子紅遍全世界。" },
+    { say: "魯道夫一開始\n是百貨公司的贈品。", t: true,  fact: "1939 年，美國一家百貨公司做了一本故事小冊送給小朋友，主角就是他。" },
+    { say: "Jingle Bells 是第一首\n在太空演奏的歌。", t: true,  fact: "1965 年，兩個太空人偷帶了口琴和鈴鐺上去。" },
+    { say: "Xmas 的 X 是打叉，\n懶得寫的意思。", t: false, fact: "X 是希臘字母，是「基督」那個字的第一個字母，已經用了好幾百年。" },
+  ],
+  verdictTrue: "真的", verdictFalse: "假的",
+  whenTrue: "真的！我有去問阿鹿。",
+  whenFalse: "⋯蛤。那是誰跟我講的。",
+  youRight: "你怎麼知道。",
+  youWrong: "對吧，我也這樣以為。",
+  next: "還有呢",
+  last: "沒了",
+  badgeLabel: "聖誕村員工證",
+  titles: [ [5, "聖誕村情報頭子"], [3, "聖誕村實習八卦員"], [0, "跟我一樣好騙"] ],   // [至少答對幾題, 頭銜]
+  outro: "好了我要回去上班了。\n不要說是我講的。",
+  again: "再聽一次",
+};
+// ─────────────────────────────────────────────────
+
+const $ = id => document.getElementById(id);
+let idx = -1, score = 0;
+const dots = COPY.rumors.map(() => $('dots').appendChild(document.createElement('i')));
+function face(mode) { for (const id of ['worry', 'smile', 'awk']) $(id).style.display = id === mode ? '' : 'none'; }
+function line(cls, text) { const d = document.createElement('div'); if (cls) d.className = cls; d.textContent = text; return d; }
+function say(...parts) { const el = $('say'); el.replaceChildren(...parts); el.classList.remove('pop'); void el.offsetWidth; el.classList.add('pop'); }
+function hearts() {
+  if (matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+  for (let i = 0; i < 6; i++) {
+    const h = document.createElement('span'); h.className = 'heart'; h.textContent = '♥';
+    h.style.left = 22 + Math.random() * 30 + '%'; h.style.top = 18 + Math.random() * 22 + '%';
+    h.style.fontSize = 12 + Math.random() * 10 + 'px'; h.style.animationDelay = i * 0.16 + 's';
+    h.style.setProperty('--dx', (Math.random() * 40 - 20) + 'px');
+    $('scene').appendChild(h); h.addEventListener('animationend', () => h.remove());
+  }
+}
+function show(el, on) { el.hidden = !on; }
+function intro() {
+  idx = -1; score = 0; dots.forEach(d => d.className = ''); face('smile');
+  say(line('', COPY.intro)); $('go').textContent = COPY.introButton;
+  show($('go'), true); show($('picks'), false); show($('badge'), false); show($('again'), false);
+}
+function ask() {
+  idx++; dots.forEach((d, i) => d.className = i < idx ? 'done' : i === idx ? 'now' : ''); face('smile');
+  say(line('pre', COPY.pre), line('', COPY.rumors[idx].say));
+  show($('go'), false); show($('picks'), true);
+}
+function answer(guess) {
+  const r = COPY.rumors[idx], right = guess === r.t; if (right) score++;
+  dots[idx].className = 'done'; face(r.t ? 'smile' : 'awk'); if (r.t) hearts();
+  say(line('verdict ' + (r.t ? 't' : 'f'), r.t ? COPY.verdictTrue : COPY.verdictFalse), line('', r.t ? COPY.whenTrue : COPY.whenFalse), line('fact', r.fact), line('you', right ? COPY.youRight : COPY.youWrong));
+  $('go').textContent = idx < COPY.rumors.length - 1 ? COPY.next : COPY.last;
+  show($('picks'), false); show($('go'), true);
+}
+function finish() {
+  face('smile'); hearts();
+  $('bLabel').textContent = COPY.badgeLabel; $('bTitle').textContent = COPY.titles.find(([min]) => score >= min)[1];
+  say(line('', COPY.outro)); $('again').textContent = COPY.again;
+  show($('go'), false); show($('badge'), true); show($('again'), true);
+  const b = $('badge'); b.style.animation = 'none'; void b.offsetWidth; b.style.animation = '';
+}
+$('yes').textContent = COPY.yes; $('no').textContent = COPY.no;
+$('yes').addEventListener('click', () => answer(true)); $('no').addEventListener('click', () => answer(false));
+$('go').addEventListener('click', () => idx >= COPY.rumors.length - 1 && $('picks').hidden ? finish() : ask());
+$('again').addEventListener('click', intro);
+intro();
+</script>
+</body>
+</html>
