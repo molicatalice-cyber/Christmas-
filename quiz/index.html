@@ -39,6 +39,17 @@
   .say .you { font-size:14px; }
   .verdict { align-self:center; font-size:13px; letter-spacing:.3em; padding:2px 10px 2px 14px; border-radius:99px; color:#fff8ee; }
   .verdict.t { background:var(--leaf); } .verdict.f { background:var(--red); }
+  .deer { display:flex; align-items:flex-start; gap:8px; width:100%; margin:-4px 0 16px; animation:slide .32s cubic-bezier(.2,1.2,.4,1); }
+  @keyframes slide { from { transform:translateX(40px); opacity:0; } to { transform:none; opacity:1; } }
+  .deer-say { flex:1; position:relative; background:#fbf3e4; border:1px solid var(--line); border-radius:18px; padding:13px 14px; text-align:left;
+    font-size:14px; line-height:1.8; color:var(--brown); display:flex; flex-direction:column; gap:5px; }
+  .deer-say::after { content:""; position:absolute; top:24px; right:-7px; width:12px; height:12px; background:#fbf3e4;
+    border-right:1px solid var(--line); border-top:1px solid var(--line); transform:rotate(45deg); border-radius:0 3px 0 0; }
+  .deer-say b { font-size:17px; } .deer-say b.t { color:var(--leaf); } .deer-say b.f { color:var(--red); }
+  .deer-say .verdict { align-self:flex-start; }
+  .deer-face { flex:none; width:66px; display:flex; flex-direction:column; align-items:center; font-size:10.5px; color:var(--brown); white-space:nowrap; }
+  .deer-face svg { width:66px; height:auto; overflow:visible; }
+  .say .rumor { font-size:14px; font-weight:400; color:var(--brown); }
   .row { display:flex; gap:12px; width:100%; }
   button { font:inherit; cursor:pointer; }
   button.pick { flex:1; font-size:16px; font-weight:700; color:#fff8ee; border:0; border-radius:99px; padding:13px 8px; transition:transform .12s; }
@@ -58,7 +69,7 @@
   .badge b { display:block; margin-top:6px; font-size:22px; letter-spacing:.06em; color:var(--red); }
   .heart { position:absolute; z-index:6; color:#e37f86; pointer-events:none; opacity:0; animation:heart 1.7s ease-out forwards; }
   @keyframes heart { 0% { opacity:0; transform:translate(0,6px) scale(.5); } 20% { opacity:1; } 100% { opacity:0; transform:translate(var(--dx),-54px) scale(1.15); } }
-  @media (prefers-reduced-motion:reduce) { .steam, .badge, .say.pop { animation:none; } }
+  @media (prefers-reduced-motion:reduce) { .steam, .badge, .say.pop, .deer { animation:none; } }
 </style>
 </head>
 <body>
@@ -102,6 +113,25 @@
     </svg>
   </div>
   <div class="say" id="say"></div>
+  <div class="deer" id="deer" hidden>
+    <div class="deer-say" id="deerSay"></div>
+    <div class="deer-face" aria-hidden="true">
+      <svg viewBox="0 0 80 84" fill="none" stroke="#5a1a20" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round">
+        <g filter="url(#wob)">
+          <path d="M26 30 C22 20 18 16 12 12 M22 22 C18 22 14 20 10 22 M54 30 C58 20 62 16 68 12 M58 22 C62 22 66 20 70 22"/>
+          <path d="M22 40 C14 36 8 38 6 44 C12 48 18 48 24 46 Z" fill="#b98558"/>
+          <path d="M58 40 C66 36 72 38 74 44 C68 48 62 48 56 46 Z" fill="#b98558"/>
+          <path d="M22 44 C20 30 30 24 40 24 C50 24 60 30 58 44 C57 54 54 62 50 68 C46 74 34 74 30 68 C26 62 23 54 22 44 Z" fill="#b98558"/>
+          <path d="M30 60 C32 54 48 54 50 60 C51 66 47 71 40 71 C33 71 29 66 30 60 Z" fill="#e8cfae"/>
+          <ellipse cx="40" cy="60" rx="5" ry="3.6" fill="#5a1a20" stroke="none"/>
+          <path d="M28 42 L36 43 M44 43 L52 42" stroke-width="2.6"/>
+          <circle cx="32.5" cy="46" r="1.8" fill="#5a1a20" stroke="none"/><circle cx="47.5" cy="46" r="1.8" fill="#5a1a20" stroke="none"/>
+          <path d="M37 66 L43 66" stroke-width="2"/>
+        </g>
+      </svg>
+      <span id="deerName"></span>
+    </div>
+  </div>
   <div class="row" id="picks" hidden><button class="pick" id="yes"></button><button class="pick" id="no"></button></div>
   <button class="main" id="go"></button>
   <div class="badge" id="badge" hidden><small id="bLabel"></small><b id="bTitle"></b></div>
@@ -111,24 +141,28 @@
 <script>
 // ───────── 文案都在這裡，要改字改這一段就好 ─────────
 const COPY = {
-  intro: "噓——我在休息。\n欸我跟你說，我聽到一些事。",
+  intro: "噓——我在休息。\n欸我跟你說，我聽到一些事。\n你幫我聽聽看是不是真的。",
   introButton: "什麼事",
   pre: "我聽說⋯",
   yes: "真的吧",
   no: "你亂講",
-  // t: true = 這個傳聞是真的
+  deerName: "阿鹿（路過）",
+  // t: true = 這個傳聞是真的；deer = 阿鹿公布答案時說的話
   rumors: [
-    { say: "十二月還有角的馴鹿，\n幾乎都是女生。", t: true,  fact: "公鹿的角入冬就掉了，母鹿的會留到春天。\n所以拉雪橇的那幾隻⋯" },
-    { say: "聖誕老人穿紅色，\n是可口可樂發明的。", t: false, fact: "可口可樂的廣告之前，他就已經穿紅色了。\n廣告只是讓這個樣子紅遍全世界。" },
-    { say: "魯道夫一開始\n是百貨公司的贈品。", t: true,  fact: "1939 年，美國一家百貨公司做了一本故事小冊送給小朋友，主角就是他。" },
-    { say: "Jingle Bells 是第一首\n在太空演奏的歌。", t: true,  fact: "1965 年，兩個太空人偷帶了口琴和鈴鐺上去。" },
-    { say: "Xmas 的 X 是打叉，\n懶得寫的意思。", t: false, fact: "X 是希臘字母，是「基督」那個字的第一個字母，已經用了好幾百年。" },
+    { say: "十二月還有角的馴鹿，\n幾乎都是女生。", t: true,  deer: "公鹿的角入冬就掉了，我們的會留到春天。\n所以拉雪橇的都是女生。謝謝。" },
+    { say: "聖誕老人穿紅色，\n是可口可樂發明的。", t: false, deer: "可口可樂的廣告之前，老闆就穿紅色了。\n廣告只是讓那個樣子紅遍全世界。" },
+    { say: "魯道夫一開始\n是百貨公司的贈品。", t: true,  deer: "1939 年，美國一家百貨公司做了一本故事小冊送給小朋友，主角就是他。\n他不太喜歡人家提這件事。" },
+    { say: "Jingle Bells 是第一首\n在太空演奏的歌。", t: true,  deer: "1965 年，兩個太空人偷帶了口琴和鈴鐺上去。" },
+    { say: "Xmas 的 X 是打叉，\n懶得寫的意思。", t: false, deer: "X 是希臘字母，是「基督」那個字的第一個字母。\n已經用了好幾百年。" },
   ],
-  verdictTrue: "真的", verdictFalse: "假的",
-  whenTrue: "真的！我有去問阿鹿。",
-  whenFalse: "⋯蛤。那是誰跟我講的。",
-  youRight: "你怎麼知道。",
-  youWrong: "對吧，我也這樣以為。",
+  deerTrue: "真的。", deerFalse: "假的。",
+  // 阿鹿講完之後，小精靈的反應（四種情況）
+  react: {
+    bothRight:  "我就說吧！！！",                  // 傳聞是真的，你也說真的
+    onlyElf:    "哼哼。我的情報很準的。",          // 傳聞是真的，你說他亂講
+    onlyYou:    "⋯蛤。\n你怎麼知道。",             // 傳聞是假的，你說他亂講
+    bothWrong:  "⋯蛤。\n對吧，你也這樣以為吧QQ",   // 傳聞是假的，你說真的
+  },
   next: "還有呢",
   last: "沒了",
   badgeLabel: "聖誕村員工證",
@@ -155,33 +189,45 @@ function hearts() {
   }
 }
 function show(el, on) { el.hidden = !on; }
+let timer;
 function intro() {
-  idx = -1; score = 0; dots.forEach(d => d.className = ''); face('smile');
+  clearTimeout(timer); idx = -1; score = 0; dots.forEach(d => d.className = ''); face('smile');
   say(line('', COPY.intro)); $('go').textContent = COPY.introButton;
-  show($('go'), true); show($('picks'), false); show($('badge'), false); show($('again'), false);
+  show($('go'), true); show($('picks'), false); show($('deer'), false); show($('badge'), false); show($('again'), false);
 }
 function ask() {
   idx++; dots.forEach((d, i) => d.className = i < idx ? 'done' : i === idx ? 'now' : ''); face('smile');
   say(line('pre', COPY.pre), line('', COPY.rumors[idx].say));
-  show($('go'), false); show($('picks'), true);
+  show($('go'), false); show($('deer'), false); show($('picks'), true);
 }
 function answer(guess) {
   const r = COPY.rumors[idx], right = guess === r.t; if (right) score++;
-  dots[idx].className = 'done'; face(r.t ? 'smile' : 'awk'); if (r.t) hearts();
-  say(line('verdict ' + (r.t ? 't' : 'f'), r.t ? COPY.verdictTrue : COPY.verdictFalse), line('', r.t ? COPY.whenTrue : COPY.whenFalse), line('fact', r.fact), line('you', right ? COPY.youRight : COPY.youWrong));
-  $('go').textContent = idx < COPY.rumors.length - 1 ? COPY.next : COPY.last;
-  show($('picks'), false); show($('go'), true);
+  dots[idx].className = 'done'; show($('picks'), false);
+  // 1. 阿鹿探頭進來公布答案
+  const b = document.createElement('b'); b.textContent = r.t ? COPY.deerTrue : COPY.deerFalse;
+  b.className = r.t ? 't' : 'f';
+  $('deerSay').replaceChildren(b, line('', r.deer));
+  $('deerSay').lastChild.style.whiteSpace = 'pre-line';
+  show($('deer'), true); const d = $('deer'); d.style.animation = 'none'; void d.offsetWidth; d.style.animation = '';
+  // 2. 小精靈聽完才有反應：他講的那句留著，下面接他的反應
+  timer = setTimeout(() => {
+    face(r.t ? 'smile' : 'awk'); if (r.t) hearts();
+    const key = r.t ? (guess ? 'bothRight' : 'onlyElf') : (guess ? 'bothWrong' : 'onlyYou');
+    say(line('rumor', COPY.rumors[idx].say.replace('\n', '')), line('', COPY.react[key]));
+    $('go').textContent = idx < COPY.rumors.length - 1 ? COPY.next : COPY.last; show($('go'), true);
+  }, 900);
 }
 function finish() {
   face('smile'); hearts();
   $('bLabel').textContent = COPY.badgeLabel; $('bTitle').textContent = COPY.titles.find(([min]) => score >= min)[1];
   say(line('', COPY.outro)); $('again').textContent = COPY.again;
-  show($('go'), false); show($('badge'), true); show($('again'), true);
+  show($('go'), false); show($('deer'), false); show($('badge'), true); show($('again'), true);
   const b = $('badge'); b.style.animation = 'none'; void b.offsetWidth; b.style.animation = '';
 }
+$('deerName').textContent = COPY.deerName;
 $('yes').textContent = COPY.yes; $('no').textContent = COPY.no;
 $('yes').addEventListener('click', () => answer(true)); $('no').addEventListener('click', () => answer(false));
-$('go').addEventListener('click', () => idx >= COPY.rumors.length - 1 && $('picks').hidden ? finish() : ask());
+$('go').addEventListener('click', () => idx >= COPY.rumors.length - 1 ? finish() : ask());
 $('again').addEventListener('click', intro);
 intro();
 </script>
