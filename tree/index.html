@@ -1,6 +1,294 @@
 <!doctype html>
-<html lang="zh-Hant"><head><meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1"><meta name="robots" content="noindex">
+<html lang="zh-Hant">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="robots" content="noindex">
+<meta name="theme-color" content="#f6efe3">
 <title>來佈置聖誕樹</title>
-<style>body{margin:0;min-height:100dvh;display:flex;flex-direction:column;align-items:center;justify-content:center;background:#a3423f;color:#fbefe6;font-family:"PingFang TC","Noto Sans TC","Microsoft JhengHei",sans-serif;text-align:center;padding:24px}h1{font-size:24px;letter-spacing:.15em}p{opacity:.85}</style>
-</head><body><div style="font-size:60px">🎁</div><h1>來佈置聖誕樹</h1><p>這一格還在包裝中，<br>到了那天再來打開吧。</p></body></html>
+<style>
+  :root { --bg:#f6efe3; --card:#fffdf9; --line:#e2d6c3; --brown:#6b5646; --ink:#5a1a20; --red:#b0363f; --leaf:#3f6b4a; }
+  * { box-sizing:border-box; -webkit-tap-highlight-color:transparent; }
+  html,body { margin:0; min-height:100%; overscroll-behavior:none; }
+  body {
+    background:var(--bg); color:var(--ink);
+    font-family:"Hiragino Maru Gothic ProN","PingFang TC","Noto Sans TC","Microsoft JhengHei",sans-serif;
+    display:flex; flex-direction:column; align-items:center; min-height:100dvh; padding:14px 12px 28px; text-align:center;
+    -webkit-user-select:none; user-select:none;
+  }
+  .wrap { width:min(100%,380px); display:flex; flex-direction:column; align-items:center; }
+  .stage { position:relative; width:100%; border-radius:22px; overflow:hidden; border:1px solid var(--line); background:#eef1e6; }
+  .stage svg { display:block; width:100%; height:auto; }
+  .stage img { display:block; width:100%; height:auto; -webkit-user-select:auto; user-select:auto; -webkit-touch-callout:default; }
+  .talk { width:100%; margin-top:8px; padding:8px 14px; min-height:4.7em; background:var(--card); border:1px solid var(--line); border-radius:16px;
+    display:flex; flex-direction:column; justify-content:center; gap:1px; font-size:14.5px; line-height:1.55; font-weight:700; white-space:pre-line; }
+  .talk small { font-size:10.5px; font-weight:400; color:var(--brown); letter-spacing:.12em; }
+  .talk.idle { font-weight:400; font-size:12.5px; color:var(--brown); }
+  .talk.pop span { animation:pop .2s ease-out; display:block; }
+  @keyframes pop { from { opacity:.3; transform:translateY(3px); } to { opacity:1; transform:none; } }
+  .tray { width:100%; margin-top:12px; display:grid; grid-template-columns:repeat(6,1fr); gap:6px; }
+  .tray button {
+    aspect-ratio:1/1; padding:3px; background:var(--card); border:1px solid var(--line); border-radius:14px; cursor:grab; touch-action:none;
+    transition:transform .12s, border-color .15s;
+  }
+  .tray button:active { transform:scale(.92); border-color:var(--red); }
+  .tray svg, .ghost svg { width:100%; height:100%; display:block; overflow:visible; pointer-events:none; }
+  .ghost { position:fixed; width:56px; height:56px; margin:-34px 0 0 -28px; pointer-events:none; z-index:20; filter:drop-shadow(0 6px 8px rgba(0,0,0,.2)); }
+  .hint { margin:8px 0 0; font-size:12px; color:var(--brown); min-height:1.5em; }
+  .tray { margin-top:8px !important; }
+  .row { display:flex; gap:10px; margin-top:10px; align-items:center; justify-content:center; flex-wrap:wrap; }
+  button.main { font:inherit; font-size:16px; font-weight:700; color:#fff8ee; background:var(--leaf); border:0; border-radius:99px; padding:11px 28px; cursor:pointer; transition:opacity .2s, transform .12s; }
+  button.main:disabled { opacity:.3; }
+  button.main:not(:disabled):active { transform:scale(.96); }
+  button.alt { font:inherit; font-size:14px; color:var(--brown); background:transparent; border:1px solid var(--line); border-radius:99px; padding:9px 16px; cursor:pointer; }
+  button.alt:disabled { opacity:.35; }
+  [hidden] { display:none !important; }
+  .wiggle { animation:wiggle .5s ease-in-out; }
+  @keyframes wiggle { 0%,100% { transform:rotate(0); } 25% { transform:rotate(-2.2deg); } 60% { transform:rotate(2deg); } }
+  #bigTree { transform-origin:170px 340px; } #smallTree { transform-origin:286px 340px; }
+  .dropin { animation:dropin .3s cubic-bezier(.2,1.5,.4,1); transform-box:fill-box; transform-origin:center; }
+  @keyframes dropin { from { opacity:0; scale:1.5; } to { opacity:1; scale:1; } }
+  @media (prefers-reduced-motion:reduce) { .wiggle, .dropin { animation:none; } }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <div class="stage" id="stage">
+    <svg id="scene" viewBox="0 8 360 404" xmlns="http://www.w3.org/2000/svg" fill="none" stroke="#5a1a20" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" font-family="'PingFang TC','Noto Sans TC','Microsoft JhengHei',sans-serif">
+      <defs>
+        <filter id="wob" x="-5%" y="-5%" width="110%" height="110%"><feTurbulence type="fractalNoise" baseFrequency=".03" numOctaves="2" seed="11"/><feDisplacementMap in="SourceGraphic" scale="3"/></filter>
+        <!-- 裝飾：每個都畫在 32x32 的格子裡 -->
+        <g id="o-ball"><path d="M16 5 L16 8" /><rect x="13" y="7" width="6" height="4" rx="1" fill="#e9bf4f"/><circle cx="16" cy="20" r="9.5" fill="#b0363f"/><path d="M11 17 C12 14 14 13 16 13" stroke="#fbefe6" stroke-width="1.6"/></g>
+        <g id="o-ball2"><path d="M16 5 L16 8" /><rect x="13" y="7" width="6" height="4" rx="1" fill="#b0363f"/><circle cx="16" cy="20" r="9.5" fill="#e9bf4f"/><path d="M8 20 C12 23 20 23 24 20" stroke="#fff8ee" stroke-width="1.8"/></g>
+        <g id="o-star"><path d="M16 3 L19.6 11.4 L28.6 12.2 L21.8 18.2 L23.8 27 L16 22.4 L8.2 27 L10.2 18.2 L3.4 12.2 L12.4 11.4 Z" fill="#f3cf5a"/></g>
+        <g id="o-bell"><path d="M16 4 L16 7"/><path d="M8 23 C10 20 9 12 16 8 C23 12 22 20 24 23 Z" fill="#e9bf4f"/><circle cx="16" cy="26" r="2.4" fill="#b0363f"/></g>
+        <g id="o-bow"><path d="M16 16 C10 8 4 10 5 16 C4 22 10 24 16 16 Z" fill="#b0363f"/><path d="M16 16 C22 8 28 10 27 16 C28 22 22 24 16 16 Z" fill="#b0363f"/><path d="M14 18 L11 27 M18 18 L21 27" stroke-width="2.6" stroke="#b0363f"/><path d="M14 18 L11 27 M18 18 L21 27" stroke-width="1" /><circle cx="16" cy="16" r="3" fill="#d95a62"/></g>
+        <g id="o-sock"><path d="M11 5 L21 5 L21 17 C21 20 26 21 26 25 C26 28 22 28 17 28 C12 28 10 26 11 21 Z" fill="#b0363f"/><path d="M10 4 L22 4 L22 10 L10 10 Z" fill="#fff8ee"/></g>
+        <g id="o-ginger"><circle cx="16" cy="9" r="5.5" fill="#c58a52"/><path d="M11 14 L5 17 L6 20 L12 19 L11 27 L15 28 L16 23 L17 28 L21 27 L20 19 L26 20 L27 17 L21 14 Z" fill="#c58a52"/><circle cx="14" cy="8.5" r=".9" fill="#5a1a20" stroke="none"/><circle cx="18" cy="8.5" r=".9" fill="#5a1a20" stroke="none"/><path d="M14 11 C15 12 17 12 18 11" stroke-width="1.2"/><circle cx="16" cy="17" r="1" fill="#fff8ee" stroke="none"/><circle cx="16" cy="20.5" r="1" fill="#fff8ee" stroke="none"/></g>
+        <g id="o-light"><path d="M3 9 C10 13 22 13 29 9" stroke-width="1.6"/><path d="M9 12 C6 16 7 21 10 22 C13 21 13 16 11 12 Z" fill="#f3cf5a"/><path d="M21 12 C19 16 19 21 22 22 C25 21 26 16 23 12 Z" fill="#d95a62"/></g>
+        <g id="o-cocoa"><path d="M7 11 L9 26 C13 28 19 28 23 26 L25 11 Z" fill="#fffaf0"/><ellipse cx="16" cy="11" rx="9" ry="2.6" fill="#8a5632"/><path d="M25 14 C31 13 31 21 24 21"/><path d="M12 6 C10 4 14 3 12 1 M19 6 C17 4 21 3 19 1" stroke="#c9a98f" stroke-width="1.4"/></g>
+        <g id="o-note"><path d="M7 4 L25 5 L24 28 L8 27 Z" fill="#fffaf0"/><text x="16" y="13" font-size="6.5" font-weight="700" text-anchor="middle" fill="#5a1a20" stroke="none">借據</text><path d="M10 17 L22 17 M10 21 L19 21" stroke-width="1.1" stroke="#c9a98f"/><circle cx="20.5" cy="23.5" r="2.8" stroke="#b0363f" stroke-width="1.1"/></g>
+        <g id="o-bucket"><path d="M6 12 L9 27 C13 29 19 29 23 27 L26 12 Z" fill="#b0363f"/><ellipse cx="16" cy="12" rx="10" ry="2.6" fill="#d95a62"/><path d="M7 11 C8 3 24 3 25 11" stroke-width="1.6"/></g>
+      </defs>
+      <!-- 天空、遠方的樹 -->
+      <rect x="-5" y="-5" width="370" height="440" fill="#eef1e6" stroke="none"/>
+      <g stroke="none" fill="#dbe3d2"><path d="M20 300 L45 190 L70 300 Z"/><path d="M70 300 L88 230 L106 300 Z"/><path d="M250 300 L272 205 L294 300 Z"/><path d="M300 300 L326 180 L352 300 Z"/></g>
+      <g stroke="none" fill="#fff8ee" opacity=".9"><circle cx="40" cy="60" r="2.5"/><circle cx="92" cy="120" r="2"/><circle cx="300" cy="50" r="2.5"/><circle cx="330" cy="130" r="2"/><circle cx="250" cy="100" r="1.8"/><circle cx="70" cy="30" r="1.8"/><circle cx="20" cy="170" r="2"/><circle cx="345" cy="220" r="1.8"/></g>
+      <!-- 地面：雪和土，樹根看得到 -->
+      <rect x="-5" y="340" width="370" height="95" fill="#eadfcd" stroke="none"/>
+      <g filter="url(#wob)">
+        <g stroke="#8a5632" stroke-width="2.6">
+          <path d="M170 342 C170 356 168 372 172 392 M166 350 C150 358 138 370 122 376 M158 362 C152 374 150 386 140 398 M174 352 C190 360 204 372 220 374 M184 364 C190 378 198 388 204 402 M170 372 C164 384 166 398 160 410"/>
+          <path d="M286 342 C286 352 285 362 288 374 M284 348 C276 354 270 360 262 362 M288 350 C296 356 302 362 310 362 M286 360 C282 368 284 376 280 384" stroke-width="2"/>
+        </g>
+        <path d="M-5 340 C40 336 90 343 140 339 C200 335 260 343 365 338" stroke="#fff8ee" stroke-width="9"/>
+        <path d="M-5 345 C40 341 90 348 140 344 C200 340 260 348 365 343" stroke="#c9a98f" stroke-width="1.6"/>
+      </g>
+      <!-- 大樹 -->
+      <g id="bigTree"><g filter="url(#wob)">
+        <rect x="160" y="296" width="20" height="46" fill="#8a5632"/>
+        <path d="M170 150 C140 210 95 265 66 300 Q83 314 100 300 Q117 316 135 300 Q152 316 170 300 Q188 316 205 300 Q223 316 240 300 Q257 314 274 300 C245 265 200 210 170 150 Z" fill="#3f6b4a"/>
+        <path d="M66 300 Q83 314 100 300 Q117 316 135 300 Q152 316 170 300 Q188 316 205 300 Q223 316 240 300 Q257 314 274 300" stroke="#fff8ee" stroke-width="7"/>
+        <path d="M66 300 Q83 314 100 300 Q117 316 135 300 Q152 316 170 300 Q188 316 205 300 Q223 316 240 300 Q257 314 274 300"/>
+        <path d="M170 86 C148 136 112 184 90 212 Q106 226 122 212 Q138 228 154 212 Q170 228 186 212 Q202 228 218 212 Q234 226 250 212 C228 184 192 136 170 86 Z" fill="#4a7a56"/>
+        <path d="M90 212 Q106 226 122 212 Q138 228 154 212 Q170 228 186 212 Q202 228 218 212 Q234 226 250 212" stroke="#fff8ee" stroke-width="7"/>
+        <path d="M90 212 Q106 226 122 212 Q138 228 154 212 Q170 228 186 212 Q202 228 218 212 Q234 226 250 212"/>
+        <path d="M170 34 C156 70 132 104 116 126 Q130 138 143 126 Q157 140 170 126 Q183 140 197 126 Q210 138 224 126 C208 104 184 70 170 34 Z" fill="#568a62"/>
+        <path d="M116 126 Q130 138 143 126 Q157 140 170 126 Q183 140 197 126 Q210 138 224 126" stroke="#fff8ee" stroke-width="7"/>
+        <path d="M116 126 Q130 138 143 126 Q157 140 170 126 Q183 140 197 126 Q210 138 224 126"/>
+        <g id="bigFace"><circle cx="158" cy="172" r="2.6" fill="#5a1a20" stroke="none"/><circle cx="182" cy="172" r="2.6" fill="#5a1a20" stroke="none"/><path d="M163 182 C167 186 173 186 177 182" stroke-width="2"/><ellipse cx="150" cy="180" rx="5" ry="3" fill="#7fb08a" stroke="none"/><ellipse cx="190" cy="180" rx="5" ry="3" fill="#7fb08a" stroke="none"/></g>
+        <g id="bigLaugh" style="display:none"><path d="M153 173 C156 169 160 169 163 173 M177 173 C180 169 184 169 187 173" stroke-width="2.2"/><path d="M162 181 C166 189 174 189 178 181 Z" fill="#5a1a20"/><ellipse cx="149" cy="181" rx="5" ry="3" fill="#e9a0a0" stroke="none"/><ellipse cx="191" cy="181" rx="5" ry="3" fill="#e9a0a0" stroke="none"/></g>
+      </g></g>
+      <!-- 小樹 -->
+      <g id="smallTree"><g filter="url(#wob)">
+        <rect x="281" y="322" width="10" height="20" fill="#8a5632"/>
+        <path d="M286 268 C274 292 260 312 250 324 Q259 333 268 324 Q277 334 286 324 Q295 334 304 324 Q313 333 322 324 C312 312 298 292 286 268 Z" fill="#4a7a56"/>
+        <path d="M250 324 Q259 333 268 324 Q277 334 286 324 Q295 334 304 324 Q313 333 322 324" stroke="#fff8ee" stroke-width="5"/>
+        <path d="M250 324 Q259 333 268 324 Q277 334 286 324 Q295 334 304 324 Q313 333 322 324"/>
+        <path d="M286 236 C278 254 268 270 261 280 Q269 288 278 280 Q286 289 294 280 Q303 288 311 280 C304 270 294 254 286 236 Z" fill="#568a62"/>
+        <path d="M261 280 Q269 288 278 280 Q286 289 294 280 Q303 288 311 280" stroke="#fff8ee" stroke-width="5"/>
+        <path d="M261 280 Q269 288 278 280 Q286 289 294 280 Q303 288 311 280"/>
+        <circle cx="280" cy="302" r="2" fill="#5a1a20" stroke="none"/><circle cx="292" cy="302" r="2" fill="#5a1a20" stroke="none"/><path d="M282 308 C284 311 288 311 290 308" stroke-width="1.8"/>
+      </g></g>
+      <!-- 掛上去的裝飾放這裡 -->
+      <g id="placed" filter="url(#wob)"></g>
+      <!-- 小精靈 -->
+      <g transform="translate(6,272) scale(.5)" filter="url(#wob)"><!-- 鞋 -->
+        <path d="M62 136 C54 127 62 120 72 124 C78 127 78 135 72 137 Z" fill="#3f6b4a"/>
+        <path d="M118 136 C126 127 118 120 108 124 C102 127 102 135 108 137 Z" fill="#3f6b4a"/>
+        <!-- 身體 -->
+        <path d="M58 133 C52 108 66 90 90 90 C114 90 128 108 122 133 C108 138 72 138 58 133 Z" fill="#b0363f"/>
+        <path d="M84 100 L90 108 L96 100" stroke="#fbefe6" stroke-width="2"/>
+        <!-- 手 -->
+        <path id="armL" d="M60 112 C48 104 44 92 50 84" />
+        <path id="armR" d="M120 112 C132 104 136 92 130 84" />
+        <!-- 耳朵 -->
+        <path d="M66 74 C56 68 48 66 42 60 C44 72 54 82 66 84 Z" fill="#f1cfae"/>
+        <path d="M114 74 C124 68 132 66 138 60 C136 72 126 82 114 84 Z" fill="#f1cfae"/>
+        <!-- 臉 -->
+        <path d="M64 78 C62 62 74 54 90 54 C106 54 118 62 116 78 C114 92 104 98 90 98 C76 98 66 92 64 78 Z" fill="#f1cfae"/>
+        <circle cx="80" cy="80" r="2.2" fill="#5a1a20" stroke="none"/><circle cx="100" cy="80" r="2.2" fill="#5a1a20" stroke="none"/>
+        <g><path d="M83 87 C87 92 93 92 97 87" stroke-width="2"/><ellipse cx="74" cy="86" rx="4" ry="2.5" fill="#f0a9a0" stroke="none"/><ellipse cx="106" cy="86" rx="4" ry="2.5" fill="#f0a9a0" stroke="none"/></g>
+        <!-- 帽子 -->
+        <path d="M62 70 C64 48 78 34 96 28 C112 23 128 26 138 36 C124 34 116 40 114 50 C113 58 114 64 114 70 C98 64 78 64 62 70 Z" fill="#3f6b4a"/>
+        <path d="M60 72 C76 64 100 64 116 72 C117 77 116 80 114 82 C98 75 78 75 62 82 C60 80 59 77 60 72 Z" fill="#fff8ee"/>
+        <circle cx="141" cy="38" r="7" fill="#fff8ee"/>
+      </g>
+      <!-- 阿鹿（背東西來的） -->
+      <g filter="url(#wob)"><ellipse cx="352" cy="328" rx="26" ry="17" fill="#b98558"/><path d="M336 300 C330 290 340 284 348 290 C356 286 366 292 360 302 Z" fill="#e8cfae"/></g>
+      <g transform="translate(312,262) scale(.6)" filter="url(#wob)">
+          <path d="M26 30 C22 20 18 16 12 12 M22 22 C18 22 14 20 10 22 M54 30 C58 20 62 16 68 12 M58 22 C62 22 66 20 70 22"/>
+          <path d="M22 40 C14 36 8 38 6 44 C12 48 18 48 24 46 Z" fill="#b98558"/>
+          <path d="M58 40 C66 36 72 38 74 44 C68 48 62 48 56 46 Z" fill="#b98558"/>
+          <path d="M22 44 C20 30 30 24 40 24 C50 24 60 30 58 44 C57 54 54 62 50 68 C46 74 34 74 30 68 C26 62 23 54 22 44 Z" fill="#b98558"/>
+          <path d="M30 60 C32 54 48 54 50 60 C51 66 47 71 40 71 C33 71 29 66 30 60 Z" fill="#e8cfae"/>
+          <ellipse cx="40" cy="60" rx="5" ry="3.6" fill="#5a1a20" stroke="none"/>
+          <ellipse cx="32" cy="44" rx="5.2" ry="6.2" fill="#fffaf0" stroke-width="2"/><ellipse cx="48" cy="44" rx="5.2" ry="6.2" fill="#fffaf0" stroke-width="2"/>
+          <circle cx="29.6" cy="45.5" r="2.6" fill="#5a1a20" stroke="none"/><circle cx="45.6" cy="45.5" r="2.6" fill="#5a1a20" stroke="none"/>
+          <path d="M37 66 L43 66" stroke-width="2"/>
+        </g>
+      <!-- 合照的標題（完成後才顯示） -->
+      <g id="caption" style="display:none"><rect x="60" y="374" width="240" height="30" rx="15" fill="#fffdf9" stroke="#e2d6c3" stroke-width="1"/><text id="captionText" x="180" y="394" font-size="14" font-weight="700" text-anchor="middle" fill="#5a1a20" stroke="none" letter-spacing="2"></text></g>
+    </svg>
+  </div>
+  <div class="talk" id="bubble"><small id="who"></small><span id="what"></span></div>
+
+  <div id="play" style="width:100%">
+    <div class="tray" id="tray"></div>
+    <div class="row"><button class="alt" id="undo" disabled></button><button class="main" id="done" disabled></button></div>
+  </div>
+  <div id="end" hidden>
+    <p class="hint" id="saveHint"></p>
+    <div class="row"><button class="main" id="save"></button><button class="alt" id="again"></button></div>
+  </div>
+</div>
+
+<script>
+// ───────── 文案都在這裡，要改字改這一段就好 ─────────
+const COPY = {
+  names: { elf: "小精靈", tree: "大樹", small: "小樹", deer: "阿鹿" },
+  intro: "到了到了！\n今天來樹家過節～\n恩人，東西都帶來了，幫我一起掛！",
+  hint: "把裝飾拖到樹上，或點一下讓它自己掛上去",
+  undo: "拿掉一個", done: "好了",
+  // 掛到第幾個時誰說什麼
+  byCount: { 1: ["tree", "⋯嘻。"], 2: ["elf", "這個你喜歡嗎？喜歡嗎？"], 3: ["tree", "嘻嘻嘻好癢。"], 6: ["tree", "喜歡。"], 10: ["deer", "⋯我背來的。"], 14: ["tree", "嘻嘻嘻嘻嘻。"] },
+  smallWants: "我也要我也要！！",        // 掛了幾個都沒掛到小樹時
+  smallFirst: "耶——",                  // 第一次掛到小樹
+  // 後台亂帶來的東西
+  byItem: { cocoa: ["elf", "欸那是我的！\n⋯好啦給他。"], note: ["elf", "這個為什麼會在這裡QAQ"], bucket: ["elf", "那是魯道夫的鼻子要用的啦！"] },
+  caption: "今年也在樹家過節",
+  thanks: ["tree", "謝謝你們來。"],
+  bye: ["elf", "過完節我們再來幫你拿下來！\n明年見～"],
+  save: "存起來", again: "再佈置一次",
+  saveHint: "按「存起來」，或長按圖片存到相簿",
+};
+// ─────────────────────────────────────────────────
+
+const ITEMS = ["ball", "star", "bell", "bow", "ball2", "sock", "ginger", "light", "cocoa", "note", "bucket"];
+const BIG = [[170, 44], [72, 300], [268, 300]], SMALL = [[286, 240], [254, 322], [318, 322]];   // 兩棵樹大概的三角形範圍
+const $ = id => document.getElementById(id), NS = "http://www.w3.org/2000/svg";
+const scene = $('scene'), placed = $('placed');
+let onSmall = 0, askedSmall = 0, bubbleTimer, laughTimer;
+
+function inTri(p, [a, b, c]) {
+  const s = (p1, p2, p3) => (p1[0] - p3[0]) * (p2[1] - p3[1]) - (p2[0] - p3[0]) * (p1[1] - p3[1]);
+  const d1 = s(p, a, b), d2 = s(p, b, c), d3 = s(p, c, a);
+  return !((d1 < 0 || d2 < 0 || d3 < 0) && (d1 > 0 || d2 > 0 || d3 > 0));
+}
+function randIn([a, b, c]) { let u = Math.random(), v = Math.random(); if (u + v > 1) { u = 1 - u; v = 1 - v; } return [a[0] + u * (b[0] - a[0]) + v * (c[0] - a[0]), a[1] + u * (b[1] - a[1]) + v * (c[1] - a[1])]; }
+function talk([who, text], stay) {
+  clearTimeout(bubbleTimer); const b = $('bubble');
+  $('who').textContent = COPY.names[who]; $('what').textContent = text;
+  b.classList.remove('idle', 'pop'); void b.offsetWidth; b.classList.add('pop');
+  if (!stay) bubbleTimer = setTimeout(idle, 3200);
+}
+function idle() { $('who').textContent = ''; $('what').textContent = COPY.hint; $('bubble').classList.add('idle'); }   // 沒人講話時顯示操作提示
+function wiggle(el) { el.classList.remove('wiggle'); void el.getBBox(); el.classList.add('wiggle'); }
+function laugh() { clearTimeout(laughTimer); $('bigFace').style.display = 'none'; $('bigLaugh').style.display = ''; laughTimer = setTimeout(() => { $('bigFace').style.display = ''; $('bigLaugh').style.display = 'none'; }, 900); }
+
+function place(item, x, y) {
+  const s = 1.1, g = document.createElementNS(NS, 'g'), u = document.createElementNS(NS, 'use');
+  u.setAttribute('href', '#o-' + item);
+  g.setAttribute('transform', `translate(${(x - 16 * s).toFixed(1)},${(y - 16 * s).toFixed(1)}) scale(${s}) rotate(${(Math.random() * 24 - 12).toFixed(0)} 16 16)`);
+  g.dataset.item = item; g.appendChild(u); u.classList.add('dropin'); placed.appendChild(g);
+  const p = [x, y], small = inTri(p, SMALL), big = !small && inTri(p, BIG);
+  g.dataset.small = small ? 1 : '';
+  if (small) { onSmall++; wiggle($('smallTree')); } else if (big) { wiggle($('bigTree')); laugh(); }
+  const n = placed.children.length;
+  // 誰說話：後台的東西 > 小樹 > 掛到第幾個
+  if (COPY.byItem[item] && !placed.querySelector(`[data-said="${item}"]`)) { g.dataset.said = item; talk(COPY.byItem[item]); }
+  else if (small && onSmall === 1) talk(['small', COPY.smallFirst]);
+  else if (COPY.byCount[n]) talk(COPY.byCount[n]);
+  else if (onSmall === 0 && n >= 4 && n - askedSmall >= 4) { askedSmall = n; talk(['small', COPY.smallWants]); wiggle($('smallTree')); }
+  sync();
+}
+function sync() { const n = placed.children.length; $('undo').disabled = !n; $('done').disabled = !n; }
+function toScene(cx, cy) { const r = scene.getBoundingClientRect(); return [(cx - r.left) / r.width * 360, 8 + (cy - r.top) / r.height * 404]; }
+
+// ── 下面那排裝飾：拖到樹上，或點一下自動掛 ──
+ITEMS.forEach(item => {
+  const b = document.createElement('button'); b.setAttribute('aria-label', item);
+  b.innerHTML = `<svg viewBox="0 0 32 32" fill="none" stroke="#5a1a20" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><use href="#o-${item}"/></svg>`;
+  let ghost, sx, sy, moved;
+  b.addEventListener('pointerdown', e => {
+    e.preventDefault(); b.setPointerCapture(e.pointerId); sx = e.clientX; sy = e.clientY; moved = false;
+    ghost = document.createElement('div'); ghost.className = 'ghost'; ghost.innerHTML = b.innerHTML; ghost.style.display = 'none'; document.body.appendChild(ghost);
+  });
+  b.addEventListener('pointermove', e => {
+    if (!ghost) return;
+    if (!moved && Math.hypot(e.clientX - sx, e.clientY - sy) > 8) { moved = true; ghost.style.display = ''; }
+    ghost.style.left = e.clientX + 'px'; ghost.style.top = e.clientY + 'px';
+  });
+  const end = e => {
+    if (!ghost) return; ghost.remove(); ghost = null;
+    if (e.type === 'pointercancel') return;
+    if (!moved) { const tri = Math.random() < (onSmall === 0 && placed.children.length >= 5 ? .6 : .2) ? SMALL : BIG; const [x, y] = randIn(tri); return place(item, x, y); }
+    const r = scene.getBoundingClientRect(), cy = e.clientY - 20;       // 圖案浮在手指上方一點，放下的位置跟著它
+    if (e.clientX >= r.left && e.clientX <= r.right && cy >= r.top && cy <= r.bottom) { const [x, y] = toScene(e.clientX, cy); place(item, x, y); }
+  };
+  b.addEventListener('pointerup', end); b.addEventListener('pointercancel', end);
+  $('tray').appendChild(b);
+});
+$('undo').addEventListener('click', () => { const g = placed.lastElementChild; if (!g) return; if (g.dataset.small) onSmall--; g.remove(); sync(); });
+
+// ── 完成：變成合照 ──
+function toPng() {
+  return new Promise((res, rej) => {
+    const c = scene.cloneNode(true); c.setAttribute('width', 1080); c.setAttribute('height', 1212);
+    c.querySelectorAll('.dropin,.wiggle').forEach(n => n.removeAttribute('class'));
+    const img = new Image();
+    img.onload = () => { try { const cv = document.createElement('canvas'); cv.width = 1080; cv.height = 1212; cv.getContext('2d').drawImage(img, 0, 0, 1080, 1212); res(cv.toDataURL('image/png')); } catch (err) { rej(err); } };
+    img.onerror = rej;
+    img.src = 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(new XMLSerializer().serializeToString(c));
+  });
+}
+let photo = null;
+$('done').addEventListener('click', async () => {
+  $('captionText').textContent = COPY.caption; $('caption').style.display = '';
+  $('play').hidden = true; $('end').hidden = false; $('saveHint').textContent = '';
+  talk(COPY.thanks, true); laugh();
+  setTimeout(() => talk(COPY.bye, true), 2400);
+  try {                                                   // 轉成一張真的圖片，這樣長按也能存
+    photo = await toPng();
+    const im = new Image(); im.src = photo; im.alt = COPY.caption; im.id = 'photo';
+    scene.style.display = 'none'; $('stage').appendChild(im);
+    $('saveHint').textContent = COPY.saveHint;
+  } catch (_) { photo = null; $('save').hidden = true; }
+});
+$('save').addEventListener('click', async () => {
+  if (!photo) return;
+  const blob = await (await fetch(photo)).blob(), file = new File([blob], 'christmas-tree.png', { type: 'image/png' });
+  if (navigator.canShare && navigator.canShare({ files: [file] })) { try { await navigator.share({ files: [file] }); } catch (_) {} return; }
+  const a = document.createElement('a'); a.href = photo; a.download = 'christmas-tree.png'; document.body.appendChild(a); a.click(); a.remove();
+});
+$('again').addEventListener('click', () => {
+  const im = $('photo'); if (im) im.remove(); scene.style.display = ''; $('caption').style.display = 'none'; photo = null; $('save').hidden = false;
+  placed.replaceChildren(); onSmall = 0; askedSmall = 0; sync();
+  $('end').hidden = true; $('play').hidden = false; talk(['elf', COPY.intro], true);
+});
+
+$('undo').textContent = COPY.undo; $('done').textContent = COPY.done; $('save').textContent = COPY.save; $('again').textContent = COPY.again;
+talk(['elf', COPY.intro], true);
+</script>
+</body>
+</html>
