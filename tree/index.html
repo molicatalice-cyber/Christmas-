@@ -43,7 +43,7 @@
   .stage { container-type:size; }
 
   /* 走進森林的轉場 */
-  .walk { position:absolute; inset:0; z-index:6; background:linear-gradient(#dfe8e0, #eef1e6 55%, #fbf8f0 56%, #f4efe4); overflow:hidden; transition:opacity .8s; }
+  .walk { position:fixed; inset:0; z-index:50; background:linear-gradient(#dfe8e0, #eef1e6 55%, #fbf8f0 56%, #f4efe4); overflow:hidden; transition:opacity .8s; }
   .walk.out { opacity:0; pointer-events:none; }
   .walk .bob { position:absolute; inset:0; }
   .walk.go .bob { animation:bob .62s ease-in-out infinite; }
@@ -54,7 +54,9 @@
   .walk .t.l { --x:-330%; } .walk .t.r { --x:330%; }
   .walk:not(.go) .t { opacity:.75; transform:translate(calc(var(--x) * var(--p)), calc(40% * var(--p))) scale(calc(.25 + 2.2 * var(--p))); }
   @keyframes pass { 0% { transform:translate(calc(var(--x) * .04), 0) scale(.25); opacity:0; } 12% { opacity:.8; } 100% { transform:translate(var(--x), 40%) scale(2.6); opacity:.9; } }
-  .walk .say { position:absolute; left:6%; right:6%; bottom:6%; padding:12px 14px; background:rgba(255,253,249,.94); border:1px solid var(--line); border-radius:16px;
+  .walk .snow i { animation-name:fall2; }
+  @keyframes fall2 { to { transform:translate(var(--dx), 118vh); } }
+  .walk .say { position:absolute; left:50%; width:min(86%,340px); transform:translateX(-50%); bottom:max(9%, env(safe-area-inset-bottom)); padding:12px 14px; background:rgba(255,253,249,.94); border:1px solid var(--line); border-radius:16px;
     font-size:15px; line-height:1.7; font-weight:700; white-space:pre-line; min-height:4.4em; display:flex; flex-direction:column; justify-content:center; z-index:2; }
   .walk .say small { font-size:10.5px; font-weight:400; color:var(--brown); letter-spacing:.12em; }
   .walk button { margin:10px auto 0; }
@@ -254,7 +256,7 @@ function snow(el, n) {
     el.appendChild(f);
   }
 }
-snow($('snow'), 22); snow($('snow2'), 30);
+snow($('snow'), 22); snow($('snow2'), 44);
 
 // ── 音樂：用程式合成一段音樂盒版的 Jingle Bells（1857 年的老歌，沒有版權問題），不用另外下載檔案 ──
 let audio = null, musicOn = true;
