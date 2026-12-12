@@ -83,9 +83,13 @@
   @keyframes wiggle { 0%,100% { transform:rotate(0); } 25% { transform:rotate(-2.2deg); } 60% { transform:rotate(2deg); } }
   #bigTree { transform-origin:163px 340px; } #smallTree { transform-origin:271px 340px; } #elf { transform-origin:52px 340px; } #deer { transform-origin:330px 340px; }
   #pupils { transition:transform .18s ease-out; }
+  .hop { animation:hop .5s ease-out 2; }
+  @keyframes hop { 0%,100% { transform:translateY(0); } 40% { transform:translateY(-9px); } }
+  .huh { animation:huh 1.3s ease-out forwards; transform-box:fill-box; transform-origin:50% 100%; }
+  @keyframes huh { 0% { opacity:0; transform:scale(.3) rotate(-20deg); } 18% { opacity:1; transform:scale(1.15) rotate(8deg); } 30%,75% { opacity:1; transform:scale(1) rotate(0); } 100% { opacity:0; transform:scale(1) translateY(-6px); } }
   .dropin { animation:dropin .3s cubic-bezier(.2,1.5,.4,1); transform-box:fill-box; transform-origin:center; }
   @keyframes dropin { from { opacity:0; scale:1.5; } to { opacity:1; scale:1; } }
-  @media (prefers-reduced-motion:reduce) { .wiggle, .dropin, .walk.go .t, .walk.go .bob, .snow i, #scene.arrive { animation:none; } .walk.go .t { opacity:.75; transform:translate(calc(var(--x) * var(--p)), calc(40% * var(--p))) scale(calc(.25 + 2.2 * var(--p))); } }
+  @media (prefers-reduced-motion:reduce) { .hop { animation:none; } .wiggle, .dropin, .walk.go .t, .walk.go .bob, .snow i, #scene.arrive { animation:none; } .walk.go .t { opacity:.75; transform:translate(calc(var(--x) * var(--p)), calc(40% * var(--p))) scale(calc(.25 + 2.2 * var(--p))); } }
 </style>
 </head>
 <body>
@@ -106,6 +110,7 @@
         <g id="o-light"><path d="M3 9 C10 13 22 13 29 9" stroke-width="1.6"/><path d="M9 12 C6 16 7 21 10 22 C13 21 13 16 11 12 Z" fill="#f3cf5a"/><path d="M21 12 C19 16 19 21 22 22 C25 21 26 16 23 12 Z" fill="#d95a62"/></g>
         <g id="o-cocoa"><path d="M7 11 L9 26 C13 28 19 28 23 26 L25 11 Z" fill="#fffaf0"/><ellipse cx="16" cy="11" rx="9" ry="2.6" fill="#8a5632"/><path d="M25 14 C31 13 31 21 24 21"/><path d="M12 6 C10 4 14 3 12 1 M19 6 C17 4 21 3 19 1" stroke="#c9a98f" stroke-width="1.4"/></g>
         <g id="o-note"><path d="M7 4 L25 5 L24 28 L8 27 Z" fill="#fffaf0"/><text x="16" y="13" font-size="6.5" font-weight="700" text-anchor="middle" fill="#5a1a20" stroke="none">借據</text><path d="M10 17 L22 17 M10 21 L19 21" stroke-width="1.1" stroke="#c9a98f"/><circle cx="20.5" cy="23.5" r="2.8" stroke="#b0363f" stroke-width="1.1"/></g>
+        <g id="o-hat"><path d="M6 23 C7 13 13 6 21 5 C25 5 28 8 27 12 C24 10 21 12 22 16 C23 19 24 21 25 23 Z" fill="#b0363f"/><path d="M4 22 C10 19 21 19 27 22 C28 25 27 27 26 28 C20 25 11 25 5 28 C4 27 3 25 4 22 Z" fill="#fff8ee"/><circle cx="28" cy="12.5" r="3.2" fill="#fff8ee"/></g>
         <g id="o-bucket"><path d="M6 12 L9 27 C13 29 19 29 23 27 L26 12 Z" fill="#b0363f"/><ellipse cx="16" cy="12" rx="10" ry="2.6" fill="#d95a62"/><path d="M7 11 C8 3 24 3 25 11" stroke-width="1.6"/></g>
       </defs>
       <!-- 天空 -->
@@ -126,7 +131,7 @@
       <g id="bigTree">
         <image href="img/tree.png" x="65.33" y="33.67" width="204.33" height="306.33" />
         <g id="pupils"><image href="img/pupils.png" x="139.33" y="149.0" width="49.33" height="14.0" /></g>
-        <g id="lids" style="display:none" stroke="#50423c" stroke-width="1.6"><ellipse cx="146.6" cy="153.6" rx="6.5" ry="8.7" fill="#5b8364" stroke="none"/><ellipse cx="184.2" cy="153.9" rx="6.5" ry="8.7" fill="#5b8364" stroke="none"/><path d="M141 155 C144 158 149 158 152 155 M178.6 155.3 C181.6 158.3 186.8 158.3 189.8 155.3"/></g>
+        <g id="lids" style="display:none" stroke="#50423c" stroke-width="1.6"><ellipse cx="146.6" cy="153.6" rx="7.8" ry="10" fill="#5b8364" stroke="none"/><ellipse cx="184.2" cy="153.9" rx="7.8" ry="10" fill="#5b8364" stroke="none"/><path d="M141 155 C144 158 149 158 152 155 M178.6 155.3 C181.6 158.3 186.8 158.3 189.8 155.3"/></g>
         <image href="img/mouth-smile.png" x="155.0" y="167.33" width="20.33" height="8.33" id="m-smile"/>
         <image href="img/mouth-o.png" x="159.0" y="165.33" width="13.67" height="12.0" id="m-o" style="display:none"/>
         <image href="img/mouth-laugh.png" x="127.33" y="158.33" width="72.33" height="22.0" id="m-laugh" style="display:none"/>
@@ -137,11 +142,12 @@
         <image href="img/small-face.png" x="261.67" y="262.33" width="17.67" height="12.67" id="s-face"/>
         <image href="img/small-laugh.png" x="256.67" y="262.33" width="28.0" height="14.33" id="s-laugh" style="display:none"/>
       </g>
-      <!-- 掛上去的裝飾放這裡 -->
-      <g id="placed" filter="url(#wob)"></g>
       <!-- 小精靈、阿鹿（使用者畫的） -->
       <g id="elf"><image href="img/elf.png" x="13.67" y="244.33" width="78.0" height="94.67" /></g>
       <g id="deer"><image href="img/deer.png" x="299.0" y="181.33" width="61.0" height="158.33" /></g>
+      <!-- 掛上去的裝飾放這裡 -->
+      <g id="placed" filter="url(#wob)"></g>
+      <text id="huh" x="204" y="52" font-size="26" font-weight="700" fill="#50423c" stroke="#fffdf9" stroke-width="5" paint-order="stroke" style="display:none">？</text>
       <!-- 合照的標題（完成後才顯示） -->
       <g id="caption" style="display:none"><rect x="60" y="346" width="240" height="28" rx="14" fill="#fffdf9" stroke="#e2d6c3" stroke-width="1"/><text id="captionText" x="180" y="365" font-size="14" font-weight="700" text-anchor="middle" fill="#5a1a20" stroke="none" letter-spacing="2"></text></g>
     </svg>
@@ -181,6 +187,8 @@ const COPY = {
   undo: "拿掉一個", done: "好了",
   // 掛到第幾個時誰說什麼
   byCount: { 1: ["tree", "⋯嘻。"], 2: ["elf", "這個你喜歡嗎？喜歡嗎？"], 3: ["tree", "嘻嘻嘻好癢。"], 6: ["tree", "喜歡。"], 10: ["deer", "⋯我背來的。"], 14: ["tree", "嘻嘻嘻嘻嘻。"] },
+  onElf: "哎呀我不是樹⋯\n好啦滿好看的",          // 掛到小精靈身上
+  onDeer: "（⋯偷樂）",                         // 掛到阿鹿身上
   smallWants: "我也要我也要！！",        // 掛了幾個都沒掛到小樹時
   smallFirst: "耶——",                  // 第一次掛到小樹
   // 後台亂帶來的東西
@@ -193,9 +201,9 @@ const COPY = {
 };
 // ─────────────────────────────────────────────────
 
-const ITEMS = ["ball", "star", "bell", "bow", "ball2", "sock", "ginger", "light", "cocoa", "note", "bucket"];
+const ITEMS = ["ball", "star", "bell", "bow", "ball2", "hat", "sock", "ginger", "light", "cocoa", "note", "bucket"];
 const VB = { y: 8, w: 360, h: 372 };                                                             // 畫面座標範圍
-const BIG = [[163, 40], [70, 262], [268, 262]], SMALL = [[273, 228], [238, 308], [303, 308]];   // 兩棵樹大概的三角形範圍
+const BIG = [[163, 18], [60, 266], [278, 266]], SMALL = [[273, 228], [238, 308], [303, 308]];   // 兩棵樹大概的三角形範圍
 const $ = id => document.getElementById(id), NS = "http://www.w3.org/2000/svg";
 const scene = $('scene'), placed = $('placed');
 let onSmall = 0, askedSmall = 0, bubbleTimer, laughTimer;
@@ -224,14 +232,27 @@ function makeMusic() {
   const wav = new DataView(new ArrayBuffer(44 + buf.length * 2)), W = (o, s) => [...s].forEach((c, i) => wav.setUint8(o + i, c.charCodeAt(0)));
   W(0, 'RIFF'); wav.setUint32(4, 36 + buf.length * 2, true); W(8, 'WAVEfmt '); wav.setUint32(16, 16, true); wav.setUint16(20, 1, true); wav.setUint16(22, 1, true);
   wav.setUint32(24, sr, true); wav.setUint32(28, sr * 2, true); wav.setUint16(32, 2, true); wav.setUint16(34, 16, true); W(36, 'data'); wav.setUint32(40, buf.length * 2, true);
-  for (let i = 0; i < buf.length; i++) wav.setInt16(44 + i * 2, buf[i] / peak * 0.6 * 32767, true);
-  return URL.createObjectURL(new Blob([wav], { type: 'audio/wav' }));
+  const render = fadeIn => {
+    for (let i = 0; i < buf.length; i++) wav.setInt16(44 + i * 2, buf[i] / peak * 0.34 * (fadeIn ? Math.min(1, i / (sr * 3.2)) ** 1.5 : 1) * 32767, true);
+    return URL.createObjectURL(new Blob([wav.buffer.slice(0)], { type: 'audio/wav' }));
+  };
+  return { intro: render(true), loop: render(false) };
 }
-function startMusic() {
-  try { audio = new Audio(makeMusic()); audio.loop = true; audio.volume = .45; audio.play().catch(() => {}); $('music').hidden = false; } catch (_) {}
+const walkSound = new Audio('walk.mp3'); walkSound.preload = 'auto';
+let musicUrls = null;
+function startWalkSound() { $('music').hidden = false; if (musicOn) walkSound.play().catch(() => {}); try { musicUrls = makeMusic(); } catch (_) {} }
+function startMusic() {                                  // 第一遍是有淡入的版本，播完接上一直循環的版本
+  try { walkSound.pause(); } catch (_) {}
+  if (!musicUrls || audio) return;
+  const loop = new Audio(musicUrls.loop); loop.loop = true;
+  audio = new Audio(musicUrls.intro); audio.addEventListener('ended', () => { audio = loop; if (musicOn && !document.hidden) loop.play().catch(() => {}); });
+  if (musicOn) audio.play().catch(() => {});
 }
-$('music').addEventListener('click', () => { if (!audio) return; musicOn = !musicOn; $('music').classList.toggle('off', !musicOn); musicOn ? audio.play().catch(() => {}) : audio.pause(); });
-document.addEventListener('visibilitychange', () => { if (!audio) return; document.hidden ? audio.pause() : musicOn && audio.play().catch(() => {}); });
+$('music').addEventListener('click', () => {
+  musicOn = !musicOn; $('music').classList.toggle('off', !musicOn);
+  const cur = audio || walkSound; musicOn ? cur.play().catch(() => {}) : cur.pause();
+});
+document.addEventListener('visibilitychange', () => { const cur = audio || walkSound; document.hidden ? cur.pause() : musicOn && (audio || !$('walk').classList.contains('out')) && cur.play().catch(() => {}); });
 
 // ── 轉場：走進森林 ──
 const TREE = '<svg viewBox="0 0 50 110" preserveAspectRatio="none"><path d="M25 0 L50 96 L30 96 L30 110 L20 110 L20 96 L0 96 Z" fill="#9fb8a3"/></svg>';
@@ -241,12 +262,12 @@ function walkSay(text) { $('walkWhat').textContent = text; $('walkWhat').classLi
 function arrive() {
   walkTimers.forEach(clearTimeout); walkTimers = [];
   if ($('walk').classList.contains('out')) return;
-  $('walk').classList.add('out'); scene.classList.add('arrive'); $('play').hidden = false;
+  $('walk').classList.add('out'); scene.classList.add('arrive'); $('play').hidden = false; startMusic();
   setTimeout(() => { $('walk').hidden = true; talk(['elf', COPY.arrive]); }, 800);
 }
 $('walkWho').textContent = COPY.names.elf; $('walkWhat').textContent = COPY.before; $('start').textContent = COPY.start;
 $('start').addEventListener('click', e => {
-  e.stopPropagation(); startMusic(); $('start').hidden = true; $('walk').classList.add('go');
+  e.stopPropagation(); startWalkSound(); $('start').hidden = true; $('walk').classList.add('go');
   COPY.walk.forEach((line, i) => walkTimers.push(setTimeout(() => walkSay(line), i * 2600)));
   walkTimers.push(setTimeout(arrive, COPY.walk.length * 2600 - 900));
   setTimeout(() => $('walk').addEventListener('click', arrive), 600);       // 走路途中點一下可以直接到
@@ -263,6 +284,7 @@ function talk([who, text], stay) {
   clearTimeout(bubbleTimer); const b = $('bubble');
   b.className = 'bubble ' + who; $('who').textContent = COPY.names[who]; $('what').textContent = text;
   void b.offsetWidth; b.classList.add('on');
+  if (who === 'elf') hop();                             // 小精靈講話時會跳兩下
   if (!stay) bubbleTimer = setTimeout(() => b.classList.remove('on'), 2800);
 }
 function wiggle(el) { el.classList.remove('wiggle'); void el.getBBox(); el.classList.add('wiggle'); }
@@ -282,21 +304,31 @@ function glance(x, y, ms) { clearTimeout(lookTimer); look(x, y); lookTimer = set
 (function blink() { setTimeout(() => { $('lids').style.display = ''; setTimeout(() => { $('lids').style.display = 'none'; blink(); }, 150); }, 2600 + Math.random() * 3200); })();
 setInterval(() => { if (!document.hidden && !dragging && mouthNow === 'smile' && Math.random() < .5) glance(60 + Math.random() * 240, 60 + Math.random() * 260, 1100); }, 4200);
 let dragging = false;
+const ELF = [16, 248, 90, 338], DEER = [306, 186, 360, 338];      // 小精靈、阿鹿大概的範圍（左、上、右、下）
+const inBox = (p, [l, t, r, b]) => p[0] >= l && p[0] <= r && p[1] >= t && p[1] <= b;
+function hop() { const e = $('elf'); e.classList.remove('hop', 'wiggle'); void e.getBBox(); e.classList.add('hop'); }
+function huh() { const q = $('huh'); q.style.display = ''; q.classList.remove('huh'); void q.getBBox(); q.classList.add('huh'); }
+let saidElf = false, saidDeer = false;
 function place(item, x, y) {
-  const s = 1.1, g = document.createElementNS(NS, 'g'), u = document.createElementNS(NS, 'use');
+  const p = [x, y], onElf = inBox(p, ELF), onDeer = !onElf && inBox(p, DEER), small = !onElf && !onDeer && inTri(p, SMALL), big = !onElf && !onDeer && !small && inTri(p, BIG);
+  const s = small ? .72 : onElf ? .8 : onDeer ? .9 : 1.1;      // 小樹和小精靈身上的縮小一點，才不會擠
+  const g = document.createElementNS(NS, 'g'), u = document.createElementNS(NS, 'use');
   u.setAttribute('href', '#o-' + item);
   g.setAttribute('transform', `translate(${(x - 16 * s).toFixed(1)},${(y - 16 * s).toFixed(1)}) scale(${s}) rotate(${(Math.random() * 24 - 12).toFixed(0)} 16 16)`);
-  g.dataset.item = item; g.appendChild(u); u.classList.add('dropin'); placed.appendChild(g);
-  const p = [x, y], small = inTri(p, SMALL), big = !small && inTri(p, BIG);
-  g.dataset.small = small ? 1 : '';
-  if (small) { onSmall++; wiggle($('smallTree')); smallLaugh(); } else if (big) { wiggle($('bigTree')); laugh(); } else mouth('smile');
-  glance(x, y, 1500);
-  const n = placed.children.length;
-  // 誰說話：後台的東西 > 小樹 > 掛到第幾個
-  if (COPY.byItem[item] && !placed.querySelector(`[data-said="${item}"]`)) { g.dataset.said = item; talk(COPY.byItem[item]); }
+  g.dataset.item = item; g.dataset.small = small ? 1 : ''; g.appendChild(u); u.classList.add('dropin'); placed.appendChild(g);
+  mouth('smile'); glance(x, y, 1500);
+  if (onElf) hop();
+  else if (onDeer) wiggle($('deer'));
+  else if (small) { onSmall++; wiggle($('smallTree')); smallLaugh(); }
+  else if (big) { wiggle($('bigTree')); laugh(); }
+  else huh();                                           // 掛在樹以外的地方：大樹頭上冒一個問號
+  const n = placed.children.length, back = COPY.byItem[item] && !placed.querySelector(`[data-said="${item}"]`);
+  // 誰說話：掛到小精靈或阿鹿 > 後台的東西 > 小樹 > 掛到第幾個
+  if (onElf && !saidElf) { saidElf = true; talk(['elf', COPY.onElf]); }
+  else if (onDeer && !saidDeer) { saidDeer = true; talk(['deer', COPY.onDeer]); }
+  else if (back) { g.dataset.said = item; talk(COPY.byItem[item]); hop(); }
   else if (small && onSmall === 1) talk(['small', COPY.smallFirst]);
-  if (item === 'cocoa' || item === 'note' || item === 'bucket') wiggle($('elf'));
-  else if (COPY.byCount[n]) talk(COPY.byCount[n]);
+  else if (COPY.byCount[n] && (big || small)) talk(COPY.byCount[n]);
   else if (onSmall === 0 && n >= 4 && n - askedSmall >= 4) { askedSmall = n; talk(['small', COPY.smallWants]); wiggle($('smallTree')); }
   sync();
 }
@@ -369,7 +401,7 @@ $('save').addEventListener('click', async () => {
 });
 $('again').addEventListener('click', () => {
   const im = $('photo'); if (im) im.remove(); $('caption').style.display = 'none'; photo = null; $('save').hidden = false;
-  placed.replaceChildren(); onSmall = 0; askedSmall = 0; sync(); mouth('smile');
+  placed.replaceChildren(); onSmall = 0; askedSmall = 0; saidElf = saidDeer = false; sync(); mouth('smile');
   $('end').hidden = true; $('play').hidden = false; talk(['elf', COPY.arrive]);
 });
 $('hint').textContent = COPY.hint; $('undo').textContent = COPY.undo; $('done').textContent = COPY.done; $('save').textContent = COPY.save; $('again').textContent = COPY.again;
