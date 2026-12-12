@@ -248,6 +248,7 @@ $('walkWho').textContent = COPY.names.elf; $('walkWhat').textContent = COPY.befo
 $('start').addEventListener('click', e => {
   e.stopPropagation(); startWalkSound(); $('start').hidden = true; $('walk').classList.add('go');
   COPY.walk.forEach((line, i) => walkTimers.push(setTimeout(() => walkSay(line), i * 2600)));
+  walkTimers.push(setTimeout(startMusic, COPY.walk.length * 2600 - 1900));   // 「到了到了」出現後不久，聖誕歌就開始淡入
   walkTimers.push(setTimeout(arrive, COPY.walk.length * 2600 - 900));
   setTimeout(() => $('walk').addEventListener('click', arrive), 600);       // 走路途中點一下可以直接到
 });
@@ -307,10 +308,10 @@ function place(item, x, y) {
   else if (big) { wiggle($('bigTree')); laugh(); }
   else surprised();
   const n = placed.children.length, back = COPY.byItem[item] && !placed.querySelector(`[data-said="${item}"]`);
-  // 誰說話：掛到小精靈或阿鹿 > 後台的東西 > 小樹 > 掛到第幾個
-  if (onElf && !saidElf) { saidElf = true; talk(['elf', COPY.onElf]); }
+  // 誰說話：後台的東西 > 掛到小精靈或阿鹿 > 小樹 > 掛到第幾個
+  if (back) { g.dataset.said = item; talk(COPY.byItem[item]); hop(); }
+  else if (onElf && !saidElf) { saidElf = true; talk(['elf', COPY.onElf]); }
   else if (onDeer && !saidDeer) { saidDeer = true; talk(['deer', COPY.onDeer]); }
-  else if (back) { g.dataset.said = item; talk(COPY.byItem[item]); hop(); }
   else if (small && onSmall === 1) talk(['small', COPY.smallFirst]);
   else if (COPY.byCount[n] && (big || small)) talk(COPY.byCount[n]);
   else if (onSmall === 0 && n >= 4 && n - askedSmall >= 4) { askedSmall = n; talk(['small', COPY.smallWants]); wiggle($('smallTree')); }
