@@ -72,6 +72,7 @@
   .ghost { position:fixed; width:56px; height:56px; margin:-34px 0 0 -28px; pointer-events:none; z-index:20; filter:drop-shadow(0 6px 8px rgba(0,0,0,.2)); }
   .ghost svg { width:100%; height:100%; display:block; overflow:visible; }
   .hint { margin:8px 0 0; font-size:12px; color:var(--brown); min-height:1.5em; }
+  .credit { order:9; margin:18px 0 0; font-size:10px; line-height:1.6; color:#b3a594; }
   .row { display:flex; gap:10px; margin-top:10px; align-items:center; justify-content:center; flex-wrap:wrap; }
   button.main { font:inherit; font-size:16px; font-weight:700; color:#fff8ee; background:var(--leaf); border:0; border-radius:99px; padding:11px 28px; cursor:pointer; transition:opacity .2s, transform .12s; }
   button.main:disabled { opacity:.3; }
@@ -164,6 +165,7 @@
     <p class="hint" id="hint"></p>
     <div class="row"><button class="alt" id="undo" disabled></button><button class="main" id="done" disabled></button></div>
   </div>
+  <p class="credit" id="credit" hidden>音樂：Kevin MacLeod〈Jingle Bells〉（incompetech.com）CC BY 4.0<br>踩雪聲：Spana／Free Sounds Library，CC BY 3.0</p>
   <div id="end" hidden>
     <p class="hint" id="saveHint"></p>
     <div class="row"><button class="main" id="save"></button><button class="alt" id="again"></button></div>
@@ -214,41 +216,22 @@ function snow(el, n) {
   }
 }
 snow($('snow'), 22); snow($('snow2'), 44);
+fetch('music.mp3').catch(() => {});                        // 先抓進快取
 
-// ── 音樂：用程式合成一段音樂盒版的 Jingle Bells（1857 年的老歌，沒有版權問題），不用另外下載檔案 ──
+// ── 聲音：走路時是風雪＋踩雪聲（walk.mp3），到了之後是聖誕歌（music.mp3）。淡入淡出都做在檔案裡，因為 iPhone 不能用程式調音量 ──
 let audio = null, musicOn = true;
-function makeMusic() {
-  const sr = 22050, beat = 0.5, N = { C4: 261.63, D4: 293.66, E4: 329.63, F4: 349.23, G4: 392, A4: 440, B4: 493.88, C5: 523.25, D5: 587.33, E5: 659.25, F5: 698.46, G5: 783.99, C3: 130.81, F3: 174.61, G3: 196, D3: 146.83, E3: 164.81 };
-  const mel = "E5 1,E5 1,E5 2,E5 1,E5 1,E5 2,E5 1,G5 1,C5 1.5,D5 .5,E5 4,F5 1,F5 1,F5 1.5,F5 .5,F5 1,E5 1,E5 1,E5 .5,E5 .5,E5 1,D5 1,D5 1,E5 1,D5 2,G5 2,E5 1,E5 1,E5 2,E5 1,E5 1,E5 2,E5 1,G5 1,C5 1.5,D5 .5,E5 4,F5 1,F5 1,F5 1.5,F5 .5,F5 1,E5 1,E5 1,E5 .5,E5 .5,G5 1,G5 1,F5 1,D5 1,C5 4".split(',').map(s => s.split(' '));
-  const bass = ["C3", "C3", "C3", "C3", "F3", "C3", "D3", "G3", "C3", "C3", "C3", "C3", "F3", "C3", "G3", "C3"];
-  const total = 16 * 4 * beat, buf = new Float32Array(Math.ceil(sr * total));
-  const note = (f, t0, vol, tau) => { const a = Math.floor(t0 * sr), len = Math.min(buf.length - a, Math.floor(sr * tau * 6)); for (let i = 0; i < len; i++) { const t = i / sr, env = Math.exp(-t / tau) * Math.min(1, t * 400); buf[a + i] += vol * env * (Math.sin(2 * Math.PI * f * t) + .35 * Math.sin(4 * Math.PI * f * t) + .12 * Math.sin(6 * Math.PI * f * t)); } };
-  let t = 0; for (const [n, d] of mel) { note(N[n] * 2, t, .5, .42); t += d * beat; }
-  bass.forEach((n, i) => { note(N[n] * 2, i * 4 * beat, .28, .7); note(N[n] * 3, (i * 4 + 2) * beat, .18, .6); });
-  let peak = 0; for (const v of buf) peak = Math.max(peak, Math.abs(v));
-  const wav = new DataView(new ArrayBuffer(44 + buf.length * 2)), W = (o, s) => [...s].forEach((c, i) => wav.setUint8(o + i, c.charCodeAt(0)));
-  W(0, 'RIFF'); wav.setUint32(4, 36 + buf.length * 2, true); W(8, 'WAVEfmt '); wav.setUint32(16, 16, true); wav.setUint16(20, 1, true); wav.setUint16(22, 1, true);
-  wav.setUint32(24, sr, true); wav.setUint32(28, sr * 2, true); wav.setUint16(32, 2, true); wav.setUint16(34, 16, true); W(36, 'data'); wav.setUint32(40, buf.length * 2, true);
-  const render = fadeIn => {
-    for (let i = 0; i < buf.length; i++) wav.setInt16(44 + i * 2, buf[i] / peak * 0.34 * (fadeIn ? Math.min(1, i / (sr * 3.2)) ** 1.5 : 1) * 32767, true);
-    return URL.createObjectURL(new Blob([wav.buffer.slice(0)], { type: 'audio/wav' }));
-  };
-  return { intro: render(true), loop: render(false) };
-}
 const player = new Audio(); player.preload = 'auto';
-let musicUrls = null, phase = 'none';                    // phase：none → walk（風雪腳步）→ intro（聖誕歌淡入版）→ loop（循環）
+let phase = 'none';                                      // none → walk（風雪腳步）→ music（聖誕歌，循環）
 function startWalkSound() {                              // 一定要在點「出發」的那一下裡面呼叫
   $('music').hidden = false; phase = 'walk'; audio = player;
   player.src = 'walk.mp3'; player.loop = false; if (musicOn) player.play().catch(() => {});
-  try { musicUrls = makeMusic(); } catch (_) {}
 }
-function startMusic() {
-  if (!musicUrls || phase === 'intro' || phase === 'loop') return;
-  phase = 'intro'; player.src = musicUrls.intro; player.loop = false; if (musicOn) player.play().catch(() => {});
+function startMusic() {                                  // 同一個播放器換檔案，iPhone 才不會擋
+  if (phase === 'music') return;
+  phase = 'music'; player.src = 'music.mp3'; player.loop = true; if (musicOn) player.play().catch(() => {});
 }
-player.addEventListener('ended', () => { if (phase !== 'intro') return; phase = 'loop'; player.src = musicUrls.loop; player.loop = true; if (musicOn && !document.hidden) player.play().catch(() => {}); });
 $('music').addEventListener('click', () => { musicOn = !musicOn; $('music').classList.toggle('off', !musicOn); if (phase === 'none') return; musicOn ? player.play().catch(() => {}) : player.pause(); });
-document.addEventListener('visibilitychange', () => { if (phase === 'none') return; document.hidden ? player.pause() : musicOn && !player.ended && player.play().catch(() => {}); });
+document.addEventListener('visibilitychange', () => { if (phase === 'none') return; document.hidden ? player.pause() : musicOn && (phase === 'music' || !player.ended) && player.play().catch(() => {}); });
 
 // ── 轉場：走進森林 ──
 const TREE = '<svg viewBox="0 0 50 110" preserveAspectRatio="none"><path d="M25 0 L50 96 L30 96 L30 110 L20 110 L20 96 L0 96 Z" fill="#9fb8a3"/></svg>';
@@ -258,7 +241,7 @@ function walkSay(text) { $('walkWhat').textContent = text; $('walkWhat').classLi
 function arrive() {
   walkTimers.forEach(clearTimeout); walkTimers = [];
   if ($('walk').classList.contains('out')) return;
-  $('walk').classList.add('out'); scene.classList.add('arrive'); $('play').hidden = false; startMusic();
+  $('walk').classList.add('out'); scene.classList.add('arrive'); $('play').hidden = false; $('credit').hidden = false; startMusic();
   setTimeout(() => { $('walk').hidden = true; talk(['elf', COPY.arrive]); }, 800);
 }
 $('walkWho').textContent = COPY.names.elf; $('walkWhat').textContent = COPY.before; $('start').textContent = COPY.start;
