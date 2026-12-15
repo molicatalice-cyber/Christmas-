@@ -9,68 +9,49 @@
 <style>
   :root { --bg:#f6efe3; --card:#fffdf9; --line:#e2d6c3; --brown:#6b5646; --ink:#5a1a20; --red:#b0363f; --leaf:#3f6b4a; }
   * { box-sizing:border-box; -webkit-tap-highlight-color:transparent; }
-  html,body { margin:0; height:100%; overscroll-behavior:none; }
+  html,body { margin:0; min-height:100%; overscroll-behavior:none; }
   body {
-    background:var(--bg); color:var(--ink); transition:background 1.2s;
+    background:var(--bg); color:var(--ink);
     font-family:"Hiragino Maru Gothic ProN","PingFang TC","Noto Sans TC","Microsoft JhengHei",sans-serif;
-    display:flex; flex-direction:column; align-items:center; min-height:100dvh; padding:26px 16px 32px; text-align:center;
+    display:flex; flex-direction:column; align-items:center; min-height:100dvh; padding:14px 16px 28px; text-align:center;
     -webkit-user-select:none; user-select:none;
   }
-  body.lazy { background:#eadfcb; touch-action:none; }          /* 偷懶中：燈調暗一點 */
-  .wrap { width:min(100%,360px); display:flex; flex-direction:column; align-items:center; flex:1; }
-  .scene { width:min(78vw,280px); position:relative; }
+  .wrap { width:min(100%,360px); display:flex; flex-direction:column; align-items:center; }
+  .top { display:flex; align-items:center; gap:8px; width:100%; }
+  .scene { flex:none; width:118px; position:relative; }
   .scene svg { width:100%; height:auto; display:block; overflow:visible; }
-  .jump { animation:jump .45s ease-out; }
-  @keyframes jump { 0% { transform:translateY(0); } 30% { transform:translateY(-16px) rotate(-3deg); } 60% { transform:translateY(0) rotate(2deg); } 100% { transform:none; } }
-  .z { opacity:0; animation:zz 3s ease-in-out infinite; } .z2 { animation-delay:.6s; } .z3 { animation-delay:1.2s; }
-  @keyframes zz { 0% { opacity:0; transform:translate(0,6px); } 30%,60% { opacity:1; } 100% { opacity:0; transform:translate(6px,-8px); } }
-  #bang { animation:bang .5s ease-out; transform-box:fill-box; transform-origin:50% 100%; }
-  @keyframes bang { from { transform:scale(.2) rotate(-14deg); } 60% { transform:scale(1.2) rotate(6deg); } to { transform:none; } }
-  .say {
-    position:relative; width:100%; margin:6px 0 14px; padding:14px 16px; min-height:5.4em;
-    background:var(--card); border:1px solid var(--line); border-radius:18px;
-    font-size:16px; line-height:1.75; font-weight:700; white-space:pre-line; display:flex; align-items:center; justify-content:center;
-  }
-  .say::before { content:""; position:absolute; top:-8px; left:50%; margin-left:-7px; width:14px; height:14px; background:var(--card);
-    border-left:1px solid var(--line); border-top:1px solid var(--line); transform:rotate(45deg); border-radius:3px 0 0 0; }
-  .say.pop { animation:pop .22s ease-out; }
-  .say.sleepy { font-weight:400; color:var(--brown); font-size:15px; }
-  @keyframes pop { from { transform:scale(.96); opacity:.4; } to { transform:scale(1); opacity:1; } }
-  /* 倒數的圈 */
-  .timer { position:relative; width:96px; height:96px; margin:4px 0 6px; }
-  .timer svg { width:100%; height:100%; transform:rotate(-90deg); }
-  .timer circle { fill:none; stroke-width:7; }
-  .timer .track { stroke:#dccfb8; } .timer .bar { stroke:var(--leaf); stroke-linecap:round; }
-  .timer b { position:absolute; inset:0; display:flex; align-items:center; justify-content:center; font-size:28px; font-weight:700; color:var(--leaf); font-variant-numeric:tabular-nums; }
-  .timer.shake { animation:shake .4s; } @keyframes shake { 20% { transform:translateX(-6px); } 50% { transform:translateX(6px); } 80% { transform:translateX(-3px); } }
-  .tiny { font-size:12px; color:var(--brown); min-height:1.6em; margin:0; }
-  /* 誘惑：會自己冒出來的假按鈕 */
-  .bait { position:fixed; left:50%; bottom:max(11vh, 60px); transform:translateX(-50%) rotate(-3deg); z-index:5; white-space:nowrap;
-    font:inherit; font-size:16px; font-weight:700; color:#fff8ee; border:0; border-radius:99px; padding:13px 24px; box-shadow:0 8px 18px rgba(90,60,40,.25);
-    animation:baitIn .4s cubic-bezier(.2,1.5,.4,1), baitWob 1.1s ease-in-out .4s infinite; }
-  .bait.gift { background:#c79a2e; } .bait.boss { background:var(--red); }
-  @keyframes baitIn { from { transform:translateX(-50%) translateY(40px) scale(.6); opacity:0; } }
-  @keyframes baitWob { 0%,100% { transform:translateX(-50%) rotate(-3deg) scale(1); } 50% { transform:translateX(-50%) rotate(3deg) scale(1.06); } }
-  button.main { font:inherit; font-size:16px; font-weight:700; color:#fff8ee; background:var(--leaf); border:0; border-radius:99px; padding:12px 30px; cursor:pointer; transition:transform .12s; }
+  .hop { animation:hop .5s ease-out 2; } @keyframes hop { 0%,100% { transform:translateY(0); } 40% { transform:translateY(-9px); } }
+  .say { flex:1; position:relative; padding:10px 12px; min-height:4.6em; background:var(--card); border:1px solid var(--line); border-radius:16px;
+    font-size:14.5px; line-height:1.65; font-weight:700; white-space:pre-line; text-align:left; display:flex; align-items:center; }
+  .say::before { content:""; position:absolute; left:-7px; top:50%; margin-top:-6px; width:12px; height:12px; background:var(--card);
+    border-left:1px solid var(--line); border-bottom:1px solid var(--line); transform:rotate(45deg); border-radius:0 0 0 3px; }
+  .say.pop { animation:pop .22s ease-out; } @keyframes pop { from { transform:scale(.95); opacity:.4; } to { transform:scale(1); opacity:1; } }
+  .bar { width:100%; height:8px; margin:12px 0 8px; border-radius:99px; background:#e3d8c5; overflow:hidden; }
+  .bar i { display:block; height:100%; width:100%; background:var(--leaf); border-radius:99px; transform-origin:0 50%; }
+  .bar.low i { background:var(--red); }
+  .paper { position:relative; width:100%; aspect-ratio:1/1; background:#fffaf0; border:1px solid var(--line); border-radius:6px 8px 7px 9px; box-shadow:0 8px 20px rgba(90,60,40,.12); overflow:hidden; }
+  .paper canvas, .paper img { position:absolute; inset:0; width:100%; height:100%; display:block; }
+  .paper canvas { touch-action:none; cursor:crosshair; }
+  .paper img { -webkit-user-select:auto; user-select:auto; -webkit-touch-callout:default; }
+  .paper .ph { position:absolute; inset:0; display:flex; align-items:center; justify-content:center; color:#cdbfa9; font-size:15px; pointer-events:none; line-height:1.8; }
+  .paper.locked canvas { pointer-events:none; }
+  .tools { display:flex; align-items:center; justify-content:center; gap:10px; margin-top:12px; min-height:44px; }
+  .dot { width:34px; height:34px; border-radius:50%; border:3px solid var(--card); box-shadow:0 0 0 1px var(--line); padding:0; cursor:pointer; transition:transform .12s; }
+  .dot.on { transform:scale(1.22); box-shadow:0 0 0 2px var(--ink); }
+  button.main { font:inherit; font-size:16px; font-weight:700; color:#fff8ee; background:var(--leaf); border:0; border-radius:99px; padding:11px 26px; cursor:pointer; transition:transform .12s; }
   button.main:active { transform:scale(.96); }
-  button.alt { margin-top:14px; font:inherit; font-size:14px; color:var(--brown); background:transparent; border:1px solid var(--line); border-radius:99px; padding:9px 18px; cursor:pointer; }
+  button.alt { font:inherit; font-size:14px; color:var(--brown); background:transparent; border:1px solid var(--line); border-radius:99px; padding:8px 14px; cursor:pointer; }
+  .hint { margin:8px 0 0; font-size:12px; color:var(--brown); min-height:1.5em; }
   [hidden] { display:none !important; }
-  /* 共犯證明 */
-  .cert { width:90%; margin:6px 0 4px; padding:18px 20px 20px; text-align:left; position:relative; background:#fffaf0; border:1px solid var(--line); border-radius:4px 6px 5px 7px;
-    transform:rotate(-1.6deg); box-shadow:0 8px 20px rgba(90,60,40,.13); animation:drop .45s cubic-bezier(.2,1.3,.4,1); }
-  @keyframes drop { from { transform:translateY(-26px) rotate(4deg); opacity:0; } to { transform:rotate(-1.6deg); opacity:1; } }
-  .cert h2 { margin:0 0 10px; text-align:center; font-size:19px; letter-spacing:.4em; padding-left:.4em; }
-  .cert dl { margin:0; font-size:14px; line-height:1.7; }
-  .cert dt { color:var(--brown); font-size:12px; letter-spacing:.1em; margin-top:7px; }
-  .cert dd { margin:0; font-weight:700; }
-  .stamp { position:absolute; right:14px; bottom:12px; width:58px; height:58px; transform:rotate(-14deg); opacity:.82; }
-  @media (prefers-reduced-motion:reduce) { .jump, .z, .bait, .cert, .say.pop, .timer.shake, #bang { animation:none; } .z { opacity:1; } }
+  .heart { position:absolute; z-index:6; color:#e37f86; pointer-events:none; opacity:0; animation:heart 1.7s ease-out forwards; }
+  @keyframes heart { 0% { opacity:0; transform:translate(0,6px) scale(.5); } 20% { opacity:1; } 100% { opacity:0; transform:translate(var(--dx),-44px) scale(1.15); } }
+  @media (prefers-reduced-motion:reduce) { .hop, .say.pop { animation:none; } }
 </style>
 </head>
 <body>
 <div class="wrap">
-  <div class="scene" id="scene" aria-hidden="true">
-    <svg viewBox="0 0 220 150" fill="none" stroke="#5a1a20" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round">
+  <div class="top">
+    <div class="scene" id="scene" aria-hidden="true"><svg viewBox="0 0 220 150" fill="none" stroke="#5a1a20" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round">
       <defs>
         <filter id="wob" x="-5%" y="-5%" width="110%" height="110%"><feTurbulence type="fractalNoise" baseFrequency=".035" numOctaves="2" seed="7"/><feDisplacementMap in="SourceGraphic" scale="3"/></filter>
       </defs>
@@ -81,9 +62,6 @@
         <ellipse cx="169" cy="104" rx="19" ry="4.5" fill="#8a5632"/>
         <path d="M188 110 C200 108 201 124 187 124" />
         <path d="M160 92 C156 86 164 82 160 76 M171 92 C167 86 175 82 171 76 M181 92 C177 86 185 82 181 76" stroke="#c9a98f" stroke-width="2" class="steam"/>
-        <!-- 靠墊 -->
-        <path d="M30 132 C22 100 34 74 62 70 C92 66 132 68 146 84 C158 100 154 126 148 134 C110 140 66 140 30 132 Z" fill="#e9d9bf"/>
-        <path d="M46 92 C60 84 76 82 90 84 M120 90 C130 94 138 102 140 112" stroke="#d1bd9c" stroke-width="2"/>
         <!-- 鞋 -->
         <path d="M62 136 C54 127 62 120 72 124 C78 127 78 135 72 137 Z" fill="#3f6b4a"/>
         <path d="M118 136 C126 127 118 120 108 124 C102 127 102 135 108 137 Z" fill="#3f6b4a"/>
@@ -98,8 +76,7 @@
         <path d="M114 74 C124 68 132 66 138 60 C136 72 126 82 114 84 Z" fill="#f1cfae"/>
         <!-- 臉 -->
         <path d="M64 78 C62 62 74 54 90 54 C106 54 118 62 116 78 C114 92 104 98 90 98 C76 98 66 92 64 78 Z" fill="#f1cfae"/>
-        <g id="eyes"><circle cx="80" cy="80" r="2.2" fill="#5a1a20" stroke="none"/><circle cx="100" cy="80" r="2.2" fill="#5a1a20" stroke="none"/></g>
-        <g id="sleep" style="display:none"><path d="M75 80 C78 83 82 83 85 80 M95 80 C98 83 102 83 105 80" stroke-width="2"/><ellipse cx="90" cy="90" rx="2.6" ry="2" fill="#5a1a20" stroke="none"/><ellipse cx="74" cy="87" rx="4" ry="2.5" fill="#f0a9a0" stroke="none"/><ellipse cx="106" cy="87" rx="4" ry="2.5" fill="#f0a9a0" stroke="none"/></g>
+        <circle cx="80" cy="80" r="2.2" fill="#5a1a20" stroke="none"/><circle cx="100" cy="80" r="2.2" fill="#5a1a20" stroke="none"/>
         <g id="worry"><path d="M74 73 L83 70 M97 70 L106 73" stroke-width="2"/><path d="M84 90 C87 87 93 87 96 90" stroke-width="2"/><path d="M109 66 C111 62 113 64 112 67" stroke="#8fb8d8" stroke-width="1.8"/></g>
         <g id="awk" style="display:none"><path d="M75 72 L83 71 M97 71 L105 72" stroke-width="2"/><path d="M82 88 C85 91 87 87 90 89 C93 91 95 87 98 88" stroke-width="2"/><ellipse cx="74" cy="86" rx="4" ry="2.5" fill="#f0a9a0" stroke="none"/><ellipse cx="106" cy="86" rx="4" ry="2.5" fill="#f0a9a0" stroke="none"/><path d="M109 66 C111 62 113 64 112 67" stroke="#8fb8d8" stroke-width="1.8"/></g>
         <g id="smile" style="display:none"><path d="M83 87 C87 92 93 92 97 87" stroke-width="2"/><ellipse cx="74" cy="86" rx="4" ry="2.5" fill="#f0a9a0" stroke="none"/><ellipse cx="106" cy="86" rx="4" ry="2.5" fill="#f0a9a0" stroke="none"/></g>
@@ -108,96 +85,117 @@
         <path d="M60 72 C76 64 100 64 116 72 C117 77 116 80 114 82 C98 75 78 75 62 82 C60 80 59 77 60 72 Z" fill="#fff8ee"/>
         <circle cx="141" cy="38" r="7" fill="#fff8ee"/>
       </g>
-      <g id="zzz" fill="#8a7460" stroke="none" font-weight="700" style="display:none"><text x="128" y="52" font-size="13" class="z z1">z</text><text x="140" y="38" font-size="17" class="z z2">z</text><text x="155" y="22" font-size="22" class="z z3">Z</text></g>
-      <text id="bang" x="126" y="46" font-size="30" font-weight="700" fill="#b0363f" stroke="#fffdf9" stroke-width="5" paint-order="stroke" style="display:none">!!</text>
-    </svg>
+    </svg></div>
+    <div class="say" id="say"></div>
   </div>
-  <div class="say" id="say"></div>
-  <button class="main" id="go"></button>
-  <div class="timer" id="timer" hidden><svg viewBox="0 0 100 100"><circle class="track" cx="50" cy="50" r="42"/><circle class="bar" id="bar" cx="50" cy="50" r="42" stroke-dasharray="263.9" stroke-dashoffset="263.9"/></svg><b id="num"></b></div>
-  <p class="tiny" id="tiny"></p>
-  <div class="cert" id="cert" hidden>
-    <h2 id="cTitle"></h2>
-    <dl><dt id="cL1"></dt><dd id="cV1"></dd><dt id="cL2"></dt><dd id="cV2"></dd><dt id="cL3"></dt><dd id="cV3"></dd></dl>
-    <svg class="stamp" viewBox="0 0 60 60" aria-hidden="true"><circle cx="30" cy="30" r="26" fill="none" stroke="#b0363f" stroke-width="2.4"/><circle cx="30" cy="30" r="21" fill="none" stroke="#b0363f" stroke-width="1"/><text x="30" y="27" text-anchor="middle" font-size="11" font-weight="700" fill="#b0363f">偷懶</text><text x="30" y="41" text-anchor="middle" font-size="11" font-weight="700" fill="#b0363f">成功</text></svg>
+  <div class="bar" id="bar"><i id="fill"></i></div>
+  <div class="paper" id="paper">
+    <canvas id="cv"></canvas>
+    <div class="ph" id="ph"></div>
   </div>
-  <button class="alt" id="again" hidden></button>
+  <div class="tools" id="startRow"><button class="main" id="go"></button></div>
+  <div class="tools" id="drawRow" hidden><span id="dots" style="display:flex;gap:10px"></span><button class="alt" id="clear"></button><button class="alt" id="finish"></button></div>
+  <div class="tools" id="endRow" hidden><button class="main" id="save"></button><button class="alt" id="again"></button></div>
+  <p class="hint" id="hint"></p>
 </div>
-<button class="bait" id="bait" hidden></button>
 
 <script>
 // ───────── 文案都在這裡，要改字改這一段就好 ─────────
 const COPY = {
-  intro: "噓——組長剛走。\n我們偷懶三十秒。\n你什麼都不要做喔，連螢幕都不要碰。",
-  go: "好，不動",
-  tiny: "偷懶中，不要碰螢幕",
-  // 偷懶到第幾秒時，他睡夢中唸的話
-  murmur: { 3: "⋯好安靜⋯", 13: "⋯你真的都沒動欸⋯\n好厲害⋯", 24: "⋯快了快了⋯\n不要動⋯" },
-  // 你碰到螢幕時他嚇到說的話（照順序，用完就重複最後幾句）
-  caught: ["哇啊！！不要動啦！！\n會被發現！！", "又來！！你的手！！\n重來重來", "⋯你是不是故意的QAQ", "好啦再一次，這次真的不要動", "我的心臟⋯⋯"],
-  // 會冒出來引誘你按的假按鈕：[第幾秒出現, 樣式, 按鈕上的字, 被騙時他說的話]
-  baits: [ [8, "gift", "點這裡領禮物", "那是陷阱啦！！\n你怎麼真的按QAQ"], [18, "boss", "組長來了！按這裡躲起來", "沒有組長啦！！那是我在說夢話\n⋯重來"] ],
-  win: "成功了！！！\n我們是共犯了，欸嘿",
-  cert: { title: "共犯證明", l1: "茲證明", v1: "恩人與小精靈共同偷懶三十秒整", l2: "中途被嚇到", times: "次", zero: "0 次（專業）", l3: "見證人", v3: "阿鹿（路過）" },
-  again: "再偷懶一次",
+  intro: "完了完了我忘記準備聖誕卡了！！\n恩人幫我畫一張，畫什麼都好。\n只有三十秒！！",
+  go: "好啦我畫",
+  paper: "（卡片）",
+  drawHere: "用手指畫在這裡",
+  clear: "重畫", finish: "畫好了",
+  // 畫到第幾秒時他在旁邊喊的話
+  cheer: { 0: "快快快！！", 8: "喔喔喔這是什麼！！", 16: "好厲害好厲害", 22: "剩幾秒而已！！\n沒畫完也沒關係！！" },
+  timeUp: "時間到！！！\n給我看給我看",
+  // 他的評語（隨機挑一句）
+  reviews: [
+    "這是⋯魯道夫嗎？\n好像！！鼻子尤其像！！",
+    "天啊這根本是組長本人。\n我不敢貼出來。",
+    "我看不懂。\n但我哭了QAQ",
+    "這一筆。就是這一筆。\n大師。",
+    "我要把它貼在倉庫門口，\n讓全村都看到！！",
+    "阿鹿說她看得出來這是她。\n（她剛剛路過）",
+  ],
+  blank: "⋯空白的。\n很有意境。我收下了。",      // 一筆都沒畫
+  caption: "給小精靈的聖誕卡",
+  reviewLabel: "小精靈：",
+  save: "存起來", again: "再畫一張",
+  saveHint: "按「存起來」，或長按卡片存到相簿",
 };
+const COLORS = ["#50423c", "#b0363f", "#3f6b4a", "#e0a92e"];
 // ─────────────────────────────────────────────────
 
 const TOTAL = +new URLSearchParams(location.search).get('t') || 30;      // 測試時可以用 ?t=5 縮短
-const $ = id => document.getElementById(id), C = 263.9;
-let state = 'intro', elapsed = 0, lastTick = 0, fails = 0, grace = 0, said = {}, baitShown = {}, baitNow = null, raf;
-function face(mode) { for (const id of ['worry', 'smile', 'awk', 'sleep']) $(id).style.display = id === mode ? '' : 'none'; $('eyes').style.display = mode === 'sleep' ? 'none' : ''; $('zzz').style.display = mode === 'sleep' ? '' : 'none'; }
-function say(text, sleepy) { const el = $('say'); el.textContent = text; el.classList.toggle('sleepy', !!sleepy); el.classList.remove('pop'); void el.offsetWidth; el.classList.add('pop'); }
-function show(el, on) { el.hidden = !on; }
-function draw() { const left = Math.max(0, TOTAL - elapsed); $('num').textContent = Math.ceil(left); $('bar').setAttribute('stroke-dashoffset', (C * (1 - elapsed / TOTAL)).toFixed(1)); }
-function hideBait() { baitNow = null; show($('bait'), false); }
-function intro() {
-  state = 'intro'; fails = 0; document.body.classList.remove('lazy'); face('smile'); $('bang').style.display = 'none';
-  say(COPY.intro); $('go').textContent = COPY.go; show($('go'), true); show($('timer'), false); show($('cert'), false); show($('again'), false); $('tiny').textContent = ''; hideBait();
+const $ = id => document.getElementById(id), cv = $('cv'), ctx = cv.getContext('2d');
+let state = 'intro', color = COLORS[0], strokes = 0, t0 = 0, raf, said = {}, drawing = false, last = null, photo = null;
+function face(mode) { for (const id of ['worry', 'smile', 'awk']) $(id).style.display = id === mode ? '' : 'none'; }
+function say(text) { const el = $('say'); el.textContent = text; el.classList.remove('pop'); void el.offsetWidth; el.classList.add('pop'); }
+function hop() { const s = $('scene'); s.classList.remove('hop'); void s.offsetWidth; s.classList.add('hop'); }
+function hearts() {
+  if (matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+  for (let i = 0; i < 6; i++) { const h = document.createElement('span'); h.className = 'heart'; h.textContent = '♥'; h.style.left = 20 + Math.random() * 40 + '%'; h.style.top = 10 + Math.random() * 25 + '%'; h.style.fontSize = 11 + Math.random() * 8 + 'px'; h.style.animationDelay = i * .15 + 's'; h.style.setProperty('--dx', (Math.random() * 30 - 15) + 'px'); $('scene').appendChild(h); h.addEventListener('animationend', () => h.remove()); }
 }
-function begin() {                                      // 開始（或重新開始）數三十秒
-  state = 'lazy'; elapsed = 0; said = {}; baitShown = {}; lastTick = performance.now(); grace = lastTick + 500;
-  document.body.classList.add('lazy'); face('sleep'); $('bang').style.display = 'none';
-  show($('go'), false); show($('timer'), true); $('tiny').textContent = COPY.tiny; say('⋯', true); draw(); hideBait();
-  cancelAnimationFrame(raf); raf = requestAnimationFrame(tick);
+function show(id, on) { $(id).hidden = !on; }
+function sizeCanvas() { const r = $('paper').getBoundingClientRect(), d = Math.min(window.devicePixelRatio || 1, 2); cv.width = Math.round(r.width * d); cv.height = Math.round(r.height * d); ctx.setTransform(d, 0, 0, d, 0, 0); ctx.lineCap = ctx.lineJoin = 'round'; ctx.lineWidth = 5; }
+function intro() {
+  state = 'intro'; face('worry'); say(COPY.intro); $('fill').style.transform = 'scaleX(1)'; $('bar').classList.remove('low');
+  const im = $('photo'); if (im) im.remove(); cv.style.display = ''; sizeCanvas(); $('paper').classList.add('locked'); $('ph').textContent = COPY.paper; show('ph', true);
+  show('startRow', true); show('drawRow', false); show('endRow', false); $('hint').textContent = '';
+}
+function begin() {
+  state = 'draw'; strokes = 0; said = {}; photo = null; sizeCanvas(); $('paper').classList.remove('locked'); $('ph').textContent = COPY.drawHere;
+  face('smile'); show('startRow', false); show('drawRow', true); t0 = performance.now(); cancelAnimationFrame(raf); raf = requestAnimationFrame(tick);
 }
 function tick(now) {
-  if (state !== 'lazy') return;
-  if (!document.hidden) elapsed += Math.min(0.25, (now - lastTick) / 1000);
-  lastTick = now;
-  const sec = Math.floor(elapsed * TOTAL >= 0 ? elapsed * 30 / TOTAL : 0);          // 換算成「三十秒版」的第幾秒，測試縮短時也照比例
-  if (COPY.murmur[sec] && !said[sec]) { said[sec] = 1; say(COPY.murmur[sec], true); }
-  COPY.baits.forEach((b, i) => {
-    if (sec >= b[0] && sec < b[0] + 5 && !baitShown[i]) { baitShown[i] = 1; baitNow = i; const el = $('bait'); el.className = 'bait ' + b[1]; el.textContent = b[2]; show(el, true); }
-    if (baitNow === i && sec >= b[0] + 5) hideBait();
-  });
-  draw();
-  if (elapsed >= TOTAL) return win();
+  if (state !== 'draw') return;
+  const el = (now - t0) / 1000, sec = Math.floor(el * 30 / TOTAL);
+  if (COPY.cheer[sec] && !said[sec]) { said[sec] = 1; say(COPY.cheer[sec]); hop(); }
+  $('fill').style.transform = `scaleX(${Math.max(0, 1 - el / TOTAL).toFixed(4)})`; $('bar').classList.toggle('low', el / TOTAL > .73);
+  if (el >= TOTAL) return finish(true);
   raf = requestAnimationFrame(tick);
 }
-function caught(byBait) {                               // 碰到螢幕了
-  if (state !== 'lazy' || performance.now() < grace) return;
-  state = 'caught'; fails++; cancelAnimationFrame(raf);
-  const line = byBait !== null ? COPY.baits[byBait][3] : COPY.caught[Math.min(fails - 1, COPY.caught.length - 1 - ((fails - COPY.caught.length) % 2 === 0 && fails >= COPY.caught.length ? 1 : 0))];
-  hideBait(); face('worry'); say(line);
-  const b = $('bang'); b.style.display = ''; b.style.animation = 'none'; void b.getBBox(); b.style.animation = '';
-  const sc = $('scene'); sc.classList.remove('jump'); void sc.offsetWidth; sc.classList.add('jump');
-  const t = $('timer'); t.classList.remove('shake'); void t.offsetWidth; t.classList.add('shake');
-  setTimeout(() => { if (state === 'caught') begin(); }, 1900);
+// ── 畫圖 ──
+function pos(e) { const r = cv.getBoundingClientRect(); return [e.clientX - r.left, e.clientY - r.top]; }
+cv.addEventListener('pointerdown', e => { if (state !== 'draw') return; e.preventDefault(); cv.setPointerCapture(e.pointerId); drawing = true; last = pos(e); strokes++; show('ph', false);
+  ctx.strokeStyle = ctx.fillStyle = color; ctx.beginPath(); ctx.arc(last[0], last[1], 2.5, 0, Math.PI * 2); ctx.fill(); });
+cv.addEventListener('pointermove', e => { if (!drawing || state !== 'draw') return; const p = pos(e); ctx.beginPath(); ctx.moveTo(last[0], last[1]); ctx.lineTo(p[0], p[1]); ctx.stroke(); last = p; });
+['pointerup', 'pointercancel'].forEach(t => cv.addEventListener(t, () => { drawing = false; }));
+COLORS.forEach((c, i) => { const b = document.createElement('button'); b.className = 'dot' + (i ? '' : ' on'); b.style.background = c; b.setAttribute('aria-label', '顏色'); b.addEventListener('click', () => { color = c; [...$('dots').children].forEach(x => x.classList.toggle('on', x === b)); }); $('dots').appendChild(b); });
+$('clear').addEventListener('click', () => { sizeCanvas(); strokes = 0; $('ph').textContent = COPY.drawHere; show('ph', true); });
+// ── 時間到／畫好了 ──
+function compose(review) {                              // 把畫、標題和他的評語合成一張可以存的圖
+  const W = 1080, H = 1320, out = document.createElement('canvas'); out.width = W; out.height = H; const x = out.getContext('2d');
+  x.fillStyle = '#f6efe3'; x.fillRect(0, 0, W, H); x.fillStyle = '#fffaf0'; x.fillRect(60, 60, 960, 960); x.strokeStyle = '#e2d6c3'; x.lineWidth = 3; x.strokeRect(60, 60, 960, 960);
+  x.drawImage(cv, 60, 60, 960, 960);
+  x.textAlign = 'center'; x.fillStyle = '#5a1a20'; x.font = '700 44px "PingFang TC","Noto Sans TC","Microsoft JhengHei",sans-serif'; x.fillText(COPY.caption, W / 2, 1100);
+  x.fillStyle = '#6b5646'; x.font = '34px "PingFang TC","Noto Sans TC","Microsoft JhengHei",sans-serif';
+  (COPY.reviewLabel + review.replace(/\n/g, '')).match(/.{1,26}/g).slice(0, 3).forEach((line, i) => x.fillText(line, W / 2, 1170 + i * 50));
+  return out.toDataURL('image/png');
 }
-function win() {
-  state = 'win'; document.body.classList.remove('lazy'); hideBait(); face('smile'); say(COPY.win);
-  const c = COPY.cert; $('cTitle').textContent = c.title; $('cL1').textContent = c.l1; $('cV1').textContent = c.v1; $('cL2').textContent = c.l2; $('cV2').textContent = fails ? fails + ' ' + c.times : c.zero; $('cL3').textContent = c.l3; $('cV3').textContent = c.v3;
-  show($('timer'), false); $('tiny').textContent = ''; show($('cert'), true); $('again').textContent = COPY.again; show($('again'), true);
-  const el = $('cert'); el.style.animation = 'none'; void el.offsetWidth; el.style.animation = '';
-  const sc = $('scene'); sc.classList.remove('jump'); void sc.offsetWidth; sc.classList.add('jump');
+function finish(timeUp) {
+  if (state !== 'draw') return; state = 'done'; cancelAnimationFrame(raf); drawing = false; $('paper').classList.add('locked'); show('ph', false);
+  show('drawRow', false); $('fill').style.transform = 'scaleX(0)';
+  if (timeUp) { say(COPY.timeUp); hop(); }
+  setTimeout(() => {
+    const review = strokes ? COPY.reviews[Math.floor(Math.random() * COPY.reviews.length)] : COPY.blank;
+    face('smile'); say(review); hop(); if (strokes) hearts();
+    try { photo = compose(review); const im = new Image(); im.id = 'photo'; im.alt = COPY.caption; im.src = cv.toDataURL('image/png'); $('paper').appendChild(im); cv.style.display = 'none'; $('hint').textContent = COPY.saveHint; } catch (_) { photo = null; }
+    $('save').hidden = !photo; show('endRow', true);
+  }, timeUp ? 1300 : 300);
 }
-$('go').addEventListener('click', e => { e.stopPropagation(); begin(); });
-$('again').addEventListener('click', e => { e.stopPropagation(); fails = 0; begin(); });
-$('bait').addEventListener('pointerdown', e => { e.stopPropagation(); e.preventDefault(); caught(baitNow); });
-document.addEventListener('pointerdown', e => { if (state === 'lazy') { e.preventDefault(); caught(null); } });
-document.addEventListener('touchmove', e => { if (state === 'lazy' || state === 'caught') e.preventDefault(); }, { passive: false });
-document.addEventListener('visibilitychange', () => { lastTick = performance.now(); });
+$('finish').addEventListener('click', () => finish(false));
+$('save').addEventListener('click', async () => {
+  if (!photo) return;
+  const blob = await (await fetch(photo)).blob(), file = new File([blob], 'card-for-elf.png', { type: 'image/png' });
+  if (navigator.canShare && navigator.canShare({ files: [file] })) { try { await navigator.share({ files: [file] }); } catch (_) {} return; }
+  const a = document.createElement('a'); a.href = photo; a.download = 'card-for-elf.png'; document.body.appendChild(a); a.click(); a.remove();
+});
+$('again').addEventListener('click', () => { intro(); begin(); say(COPY.cheer[0]); });
+$('go').textContent = COPY.go; $('clear').textContent = COPY.clear; $('finish').textContent = COPY.finish; $('save').textContent = COPY.save; $('again').textContent = COPY.again;
+$('go').addEventListener('click', begin);
 intro();
 </script>
 </body>
