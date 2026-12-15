@@ -1,6 +1,204 @@
 <!doctype html>
-<html lang="zh-Hant"><head><meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1"><meta name="robots" content="noindex">
+<html lang="zh-Hant">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="robots" content="noindex">
+<meta name="theme-color" content="#f6efe3">
 <title>三十秒</title>
-<style>body{margin:0;min-height:100dvh;display:flex;flex-direction:column;align-items:center;justify-content:center;background:#a3423f;color:#fbefe6;font-family:"PingFang TC","Noto Sans TC","Microsoft JhengHei",sans-serif;text-align:center;padding:24px}h1{font-size:24px;letter-spacing:.15em}p{opacity:.85}</style>
-</head><body><div style="font-size:60px">🎁</div><h1>三十秒</h1><p>這一格還在包裝中，<br>到了那天再來打開吧。</p></body></html>
+<style>
+  :root { --bg:#f6efe3; --card:#fffdf9; --line:#e2d6c3; --brown:#6b5646; --ink:#5a1a20; --red:#b0363f; --leaf:#3f6b4a; }
+  * { box-sizing:border-box; -webkit-tap-highlight-color:transparent; }
+  html,body { margin:0; height:100%; overscroll-behavior:none; }
+  body {
+    background:var(--bg); color:var(--ink); transition:background 1.2s;
+    font-family:"Hiragino Maru Gothic ProN","PingFang TC","Noto Sans TC","Microsoft JhengHei",sans-serif;
+    display:flex; flex-direction:column; align-items:center; min-height:100dvh; padding:26px 16px 32px; text-align:center;
+    -webkit-user-select:none; user-select:none;
+  }
+  body.lazy { background:#eadfcb; touch-action:none; }          /* 偷懶中：燈調暗一點 */
+  .wrap { width:min(100%,360px); display:flex; flex-direction:column; align-items:center; flex:1; }
+  .scene { width:min(78vw,280px); position:relative; }
+  .scene svg { width:100%; height:auto; display:block; overflow:visible; }
+  .jump { animation:jump .45s ease-out; }
+  @keyframes jump { 0% { transform:translateY(0); } 30% { transform:translateY(-16px) rotate(-3deg); } 60% { transform:translateY(0) rotate(2deg); } 100% { transform:none; } }
+  .z { opacity:0; animation:zz 3s ease-in-out infinite; } .z2 { animation-delay:.6s; } .z3 { animation-delay:1.2s; }
+  @keyframes zz { 0% { opacity:0; transform:translate(0,6px); } 30%,60% { opacity:1; } 100% { opacity:0; transform:translate(6px,-8px); } }
+  #bang { animation:bang .5s ease-out; transform-box:fill-box; transform-origin:50% 100%; }
+  @keyframes bang { from { transform:scale(.2) rotate(-14deg); } 60% { transform:scale(1.2) rotate(6deg); } to { transform:none; } }
+  .say {
+    position:relative; width:100%; margin:6px 0 14px; padding:14px 16px; min-height:5.4em;
+    background:var(--card); border:1px solid var(--line); border-radius:18px;
+    font-size:16px; line-height:1.75; font-weight:700; white-space:pre-line; display:flex; align-items:center; justify-content:center;
+  }
+  .say::before { content:""; position:absolute; top:-8px; left:50%; margin-left:-7px; width:14px; height:14px; background:var(--card);
+    border-left:1px solid var(--line); border-top:1px solid var(--line); transform:rotate(45deg); border-radius:3px 0 0 0; }
+  .say.pop { animation:pop .22s ease-out; }
+  .say.sleepy { font-weight:400; color:var(--brown); font-size:15px; }
+  @keyframes pop { from { transform:scale(.96); opacity:.4; } to { transform:scale(1); opacity:1; } }
+  /* 倒數的圈 */
+  .timer { position:relative; width:96px; height:96px; margin:4px 0 6px; }
+  .timer svg { width:100%; height:100%; transform:rotate(-90deg); }
+  .timer circle { fill:none; stroke-width:7; }
+  .timer .track { stroke:#dccfb8; } .timer .bar { stroke:var(--leaf); stroke-linecap:round; }
+  .timer b { position:absolute; inset:0; display:flex; align-items:center; justify-content:center; font-size:28px; font-weight:700; color:var(--leaf); font-variant-numeric:tabular-nums; }
+  .timer.shake { animation:shake .4s; } @keyframes shake { 20% { transform:translateX(-6px); } 50% { transform:translateX(6px); } 80% { transform:translateX(-3px); } }
+  .tiny { font-size:12px; color:var(--brown); min-height:1.6em; margin:0; }
+  /* 誘惑：會自己冒出來的假按鈕 */
+  .bait { position:fixed; left:50%; bottom:max(11vh, 60px); transform:translateX(-50%) rotate(-3deg); z-index:5; white-space:nowrap;
+    font:inherit; font-size:16px; font-weight:700; color:#fff8ee; border:0; border-radius:99px; padding:13px 24px; box-shadow:0 8px 18px rgba(90,60,40,.25);
+    animation:baitIn .4s cubic-bezier(.2,1.5,.4,1), baitWob 1.1s ease-in-out .4s infinite; }
+  .bait.gift { background:#c79a2e; } .bait.boss { background:var(--red); }
+  @keyframes baitIn { from { transform:translateX(-50%) translateY(40px) scale(.6); opacity:0; } }
+  @keyframes baitWob { 0%,100% { transform:translateX(-50%) rotate(-3deg) scale(1); } 50% { transform:translateX(-50%) rotate(3deg) scale(1.06); } }
+  button.main { font:inherit; font-size:16px; font-weight:700; color:#fff8ee; background:var(--leaf); border:0; border-radius:99px; padding:12px 30px; cursor:pointer; transition:transform .12s; }
+  button.main:active { transform:scale(.96); }
+  button.alt { margin-top:14px; font:inherit; font-size:14px; color:var(--brown); background:transparent; border:1px solid var(--line); border-radius:99px; padding:9px 18px; cursor:pointer; }
+  [hidden] { display:none !important; }
+  /* 共犯證明 */
+  .cert { width:90%; margin:6px 0 4px; padding:18px 20px 20px; text-align:left; position:relative; background:#fffaf0; border:1px solid var(--line); border-radius:4px 6px 5px 7px;
+    transform:rotate(-1.6deg); box-shadow:0 8px 20px rgba(90,60,40,.13); animation:drop .45s cubic-bezier(.2,1.3,.4,1); }
+  @keyframes drop { from { transform:translateY(-26px) rotate(4deg); opacity:0; } to { transform:rotate(-1.6deg); opacity:1; } }
+  .cert h2 { margin:0 0 10px; text-align:center; font-size:19px; letter-spacing:.4em; padding-left:.4em; }
+  .cert dl { margin:0; font-size:14px; line-height:1.7; }
+  .cert dt { color:var(--brown); font-size:12px; letter-spacing:.1em; margin-top:7px; }
+  .cert dd { margin:0; font-weight:700; }
+  .stamp { position:absolute; right:14px; bottom:12px; width:58px; height:58px; transform:rotate(-14deg); opacity:.82; }
+  @media (prefers-reduced-motion:reduce) { .jump, .z, .bait, .cert, .say.pop, .timer.shake, #bang { animation:none; } .z { opacity:1; } }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <div class="scene" id="scene" aria-hidden="true">
+    <svg viewBox="0 0 220 150" fill="none" stroke="#5a1a20" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round">
+      <defs>
+        <filter id="wob" x="-5%" y="-5%" width="110%" height="110%"><feTurbulence type="fractalNoise" baseFrequency=".035" numOctaves="2" seed="7"/><feDisplacementMap in="SourceGraphic" scale="3"/></filter>
+      </defs>
+      <g filter="url(#wob)">
+        <path d="M14 137 C70 134 150 139 208 136" stroke="#c9a98f" stroke-width="2"/>
+        <!-- 熱可可 -->
+        <path d="M150 104 L153 132 C160 136 178 136 185 132 L188 104 Z" fill="#fffaf0"/>
+        <ellipse cx="169" cy="104" rx="19" ry="4.5" fill="#8a5632"/>
+        <path d="M188 110 C200 108 201 124 187 124" />
+        <path d="M160 92 C156 86 164 82 160 76 M171 92 C167 86 175 82 171 76 M181 92 C177 86 185 82 181 76" stroke="#c9a98f" stroke-width="2" class="steam"/>
+        <!-- 靠墊 -->
+        <path d="M30 132 C22 100 34 74 62 70 C92 66 132 68 146 84 C158 100 154 126 148 134 C110 140 66 140 30 132 Z" fill="#e9d9bf"/>
+        <path d="M46 92 C60 84 76 82 90 84 M120 90 C130 94 138 102 140 112" stroke="#d1bd9c" stroke-width="2"/>
+        <!-- 鞋 -->
+        <path d="M62 136 C54 127 62 120 72 124 C78 127 78 135 72 137 Z" fill="#3f6b4a"/>
+        <path d="M118 136 C126 127 118 120 108 124 C102 127 102 135 108 137 Z" fill="#3f6b4a"/>
+        <!-- 身體 -->
+        <path d="M58 133 C52 108 66 90 90 90 C114 90 128 108 122 133 C108 138 72 138 58 133 Z" fill="#b0363f"/>
+        <path d="M84 100 L90 108 L96 100" stroke="#fbefe6" stroke-width="2"/>
+        <!-- 手 -->
+        <path id="armL" d="M60 112 C48 104 44 92 50 84" />
+        <path id="armR" d="M120 112 C132 104 136 92 130 84" />
+        <!-- 耳朵 -->
+        <path d="M66 74 C56 68 48 66 42 60 C44 72 54 82 66 84 Z" fill="#f1cfae"/>
+        <path d="M114 74 C124 68 132 66 138 60 C136 72 126 82 114 84 Z" fill="#f1cfae"/>
+        <!-- 臉 -->
+        <path d="M64 78 C62 62 74 54 90 54 C106 54 118 62 116 78 C114 92 104 98 90 98 C76 98 66 92 64 78 Z" fill="#f1cfae"/>
+        <g id="eyes"><circle cx="80" cy="80" r="2.2" fill="#5a1a20" stroke="none"/><circle cx="100" cy="80" r="2.2" fill="#5a1a20" stroke="none"/></g>
+        <g id="sleep" style="display:none"><path d="M75 80 C78 83 82 83 85 80 M95 80 C98 83 102 83 105 80" stroke-width="2"/><ellipse cx="90" cy="90" rx="2.6" ry="2" fill="#5a1a20" stroke="none"/><ellipse cx="74" cy="87" rx="4" ry="2.5" fill="#f0a9a0" stroke="none"/><ellipse cx="106" cy="87" rx="4" ry="2.5" fill="#f0a9a0" stroke="none"/></g>
+        <g id="worry"><path d="M74 73 L83 70 M97 70 L106 73" stroke-width="2"/><path d="M84 90 C87 87 93 87 96 90" stroke-width="2"/><path d="M109 66 C111 62 113 64 112 67" stroke="#8fb8d8" stroke-width="1.8"/></g>
+        <g id="awk" style="display:none"><path d="M75 72 L83 71 M97 71 L105 72" stroke-width="2"/><path d="M82 88 C85 91 87 87 90 89 C93 91 95 87 98 88" stroke-width="2"/><ellipse cx="74" cy="86" rx="4" ry="2.5" fill="#f0a9a0" stroke="none"/><ellipse cx="106" cy="86" rx="4" ry="2.5" fill="#f0a9a0" stroke="none"/><path d="M109 66 C111 62 113 64 112 67" stroke="#8fb8d8" stroke-width="1.8"/></g>
+        <g id="smile" style="display:none"><path d="M83 87 C87 92 93 92 97 87" stroke-width="2"/><ellipse cx="74" cy="86" rx="4" ry="2.5" fill="#f0a9a0" stroke="none"/><ellipse cx="106" cy="86" rx="4" ry="2.5" fill="#f0a9a0" stroke="none"/></g>
+        <!-- 帽子 -->
+        <path d="M62 70 C64 48 78 34 96 28 C112 23 128 26 138 36 C124 34 116 40 114 50 C113 58 114 64 114 70 C98 64 78 64 62 70 Z" fill="#3f6b4a"/>
+        <path d="M60 72 C76 64 100 64 116 72 C117 77 116 80 114 82 C98 75 78 75 62 82 C60 80 59 77 60 72 Z" fill="#fff8ee"/>
+        <circle cx="141" cy="38" r="7" fill="#fff8ee"/>
+      </g>
+      <g id="zzz" fill="#8a7460" stroke="none" font-weight="700" style="display:none"><text x="128" y="52" font-size="13" class="z z1">z</text><text x="140" y="38" font-size="17" class="z z2">z</text><text x="155" y="22" font-size="22" class="z z3">Z</text></g>
+      <text id="bang" x="126" y="46" font-size="30" font-weight="700" fill="#b0363f" stroke="#fffdf9" stroke-width="5" paint-order="stroke" style="display:none">!!</text>
+    </svg>
+  </div>
+  <div class="say" id="say"></div>
+  <button class="main" id="go"></button>
+  <div class="timer" id="timer" hidden><svg viewBox="0 0 100 100"><circle class="track" cx="50" cy="50" r="42"/><circle class="bar" id="bar" cx="50" cy="50" r="42" stroke-dasharray="263.9" stroke-dashoffset="263.9"/></svg><b id="num"></b></div>
+  <p class="tiny" id="tiny"></p>
+  <div class="cert" id="cert" hidden>
+    <h2 id="cTitle"></h2>
+    <dl><dt id="cL1"></dt><dd id="cV1"></dd><dt id="cL2"></dt><dd id="cV2"></dd><dt id="cL3"></dt><dd id="cV3"></dd></dl>
+    <svg class="stamp" viewBox="0 0 60 60" aria-hidden="true"><circle cx="30" cy="30" r="26" fill="none" stroke="#b0363f" stroke-width="2.4"/><circle cx="30" cy="30" r="21" fill="none" stroke="#b0363f" stroke-width="1"/><text x="30" y="27" text-anchor="middle" font-size="11" font-weight="700" fill="#b0363f">偷懶</text><text x="30" y="41" text-anchor="middle" font-size="11" font-weight="700" fill="#b0363f">成功</text></svg>
+  </div>
+  <button class="alt" id="again" hidden></button>
+</div>
+<button class="bait" id="bait" hidden></button>
+
+<script>
+// ───────── 文案都在這裡，要改字改這一段就好 ─────────
+const COPY = {
+  intro: "噓——組長剛走。\n我們偷懶三十秒。\n你什麼都不要做喔，連螢幕都不要碰。",
+  go: "好，不動",
+  tiny: "偷懶中，不要碰螢幕",
+  // 偷懶到第幾秒時，他睡夢中唸的話
+  murmur: { 3: "⋯好安靜⋯", 13: "⋯你真的都沒動欸⋯\n好厲害⋯", 24: "⋯快了快了⋯\n不要動⋯" },
+  // 你碰到螢幕時他嚇到說的話（照順序，用完就重複最後幾句）
+  caught: ["哇啊！！不要動啦！！\n會被發現！！", "又來！！你的手！！\n重來重來", "⋯你是不是故意的QAQ", "好啦再一次，這次真的不要動", "我的心臟⋯⋯"],
+  // 會冒出來引誘你按的假按鈕：[第幾秒出現, 樣式, 按鈕上的字, 被騙時他說的話]
+  baits: [ [8, "gift", "點這裡領禮物", "那是陷阱啦！！\n你怎麼真的按QAQ"], [18, "boss", "組長來了！按這裡躲起來", "沒有組長啦！！那是我在說夢話\n⋯重來"] ],
+  win: "成功了！！！\n我們是共犯了，欸嘿",
+  cert: { title: "共犯證明", l1: "茲證明", v1: "恩人與小精靈共同偷懶三十秒整", l2: "中途被嚇到", times: "次", zero: "0 次（專業）", l3: "見證人", v3: "阿鹿（路過）" },
+  again: "再偷懶一次",
+};
+// ─────────────────────────────────────────────────
+
+const TOTAL = +new URLSearchParams(location.search).get('t') || 30;      // 測試時可以用 ?t=5 縮短
+const $ = id => document.getElementById(id), C = 263.9;
+let state = 'intro', elapsed = 0, lastTick = 0, fails = 0, grace = 0, said = {}, baitShown = {}, baitNow = null, raf;
+function face(mode) { for (const id of ['worry', 'smile', 'awk', 'sleep']) $(id).style.display = id === mode ? '' : 'none'; $('eyes').style.display = mode === 'sleep' ? 'none' : ''; $('zzz').style.display = mode === 'sleep' ? '' : 'none'; }
+function say(text, sleepy) { const el = $('say'); el.textContent = text; el.classList.toggle('sleepy', !!sleepy); el.classList.remove('pop'); void el.offsetWidth; el.classList.add('pop'); }
+function show(el, on) { el.hidden = !on; }
+function draw() { const left = Math.max(0, TOTAL - elapsed); $('num').textContent = Math.ceil(left); $('bar').setAttribute('stroke-dashoffset', (C * (1 - elapsed / TOTAL)).toFixed(1)); }
+function hideBait() { baitNow = null; show($('bait'), false); }
+function intro() {
+  state = 'intro'; fails = 0; document.body.classList.remove('lazy'); face('smile'); $('bang').style.display = 'none';
+  say(COPY.intro); $('go').textContent = COPY.go; show($('go'), true); show($('timer'), false); show($('cert'), false); show($('again'), false); $('tiny').textContent = ''; hideBait();
+}
+function begin() {                                      // 開始（或重新開始）數三十秒
+  state = 'lazy'; elapsed = 0; said = {}; baitShown = {}; lastTick = performance.now(); grace = lastTick + 500;
+  document.body.classList.add('lazy'); face('sleep'); $('bang').style.display = 'none';
+  show($('go'), false); show($('timer'), true); $('tiny').textContent = COPY.tiny; say('⋯', true); draw(); hideBait();
+  cancelAnimationFrame(raf); raf = requestAnimationFrame(tick);
+}
+function tick(now) {
+  if (state !== 'lazy') return;
+  if (!document.hidden) elapsed += Math.min(0.25, (now - lastTick) / 1000);
+  lastTick = now;
+  const sec = Math.floor(elapsed * TOTAL >= 0 ? elapsed * 30 / TOTAL : 0);          // 換算成「三十秒版」的第幾秒，測試縮短時也照比例
+  if (COPY.murmur[sec] && !said[sec]) { said[sec] = 1; say(COPY.murmur[sec], true); }
+  COPY.baits.forEach((b, i) => {
+    if (sec >= b[0] && sec < b[0] + 5 && !baitShown[i]) { baitShown[i] = 1; baitNow = i; const el = $('bait'); el.className = 'bait ' + b[1]; el.textContent = b[2]; show(el, true); }
+    if (baitNow === i && sec >= b[0] + 5) hideBait();
+  });
+  draw();
+  if (elapsed >= TOTAL) return win();
+  raf = requestAnimationFrame(tick);
+}
+function caught(byBait) {                               // 碰到螢幕了
+  if (state !== 'lazy' || performance.now() < grace) return;
+  state = 'caught'; fails++; cancelAnimationFrame(raf);
+  const line = byBait !== null ? COPY.baits[byBait][3] : COPY.caught[Math.min(fails - 1, COPY.caught.length - 1 - ((fails - COPY.caught.length) % 2 === 0 && fails >= COPY.caught.length ? 1 : 0))];
+  hideBait(); face('worry'); say(line);
+  const b = $('bang'); b.style.display = ''; b.style.animation = 'none'; void b.getBBox(); b.style.animation = '';
+  const sc = $('scene'); sc.classList.remove('jump'); void sc.offsetWidth; sc.classList.add('jump');
+  const t = $('timer'); t.classList.remove('shake'); void t.offsetWidth; t.classList.add('shake');
+  setTimeout(() => { if (state === 'caught') begin(); }, 1900);
+}
+function win() {
+  state = 'win'; document.body.classList.remove('lazy'); hideBait(); face('smile'); say(COPY.win);
+  const c = COPY.cert; $('cTitle').textContent = c.title; $('cL1').textContent = c.l1; $('cV1').textContent = c.v1; $('cL2').textContent = c.l2; $('cV2').textContent = fails ? fails + ' ' + c.times : c.zero; $('cL3').textContent = c.l3; $('cV3').textContent = c.v3;
+  show($('timer'), false); $('tiny').textContent = ''; show($('cert'), true); $('again').textContent = COPY.again; show($('again'), true);
+  const el = $('cert'); el.style.animation = 'none'; void el.offsetWidth; el.style.animation = '';
+  const sc = $('scene'); sc.classList.remove('jump'); void sc.offsetWidth; sc.classList.add('jump');
+}
+$('go').addEventListener('click', e => { e.stopPropagation(); begin(); });
+$('again').addEventListener('click', e => { e.stopPropagation(); fails = 0; begin(); });
+$('bait').addEventListener('pointerdown', e => { e.stopPropagation(); e.preventDefault(); caught(baitNow); });
+document.addEventListener('pointerdown', e => { if (state === 'lazy') { e.preventDefault(); caught(null); } });
+document.addEventListener('touchmove', e => { if (state === 'lazy' || state === 'caught') e.preventDefault(); }, { passive: false });
+document.addEventListener('visibilitychange', () => { lastTick = performance.now(); });
+intro();
+</script>
+</body>
+</html>
