@@ -40,6 +40,7 @@
   .dot.on { transform:scale(1.22); box-shadow:0 0 0 2px var(--ink); }
   button.main { font:inherit; font-size:16px; font-weight:700; color:#fff8ee; background:var(--leaf); border:0; border-radius:99px; padding:11px 26px; cursor:pointer; transition:transform .12s; }
   button.main:active { transform:scale(.96); }
+  button.alt:disabled { opacity:.35; }
   button.alt { font:inherit; font-size:14px; color:var(--brown); background:transparent; border:1px solid var(--line); border-radius:99px; padding:8px 14px; cursor:pointer; }
   .hint { margin:8px 0 0; font-size:12px; color:var(--brown); min-height:1.5em; }
   [hidden] { display:none !important; }
@@ -94,7 +95,10 @@
     <div class="ph" id="ph"></div>
   </div>
   <div class="tools" id="startRow"><button class="main" id="go"></button></div>
-  <div class="tools" id="drawRow" hidden><span id="dots" style="display:flex;gap:10px"></span><button class="alt" id="clear"></button><button class="alt" id="finish"></button></div>
+  <div id="drawRow" hidden>
+    <div class="tools"><span id="dots" style="display:flex;gap:10px"></span><button class="alt" id="undo" disabled></button><button class="alt" id="clear" disabled></button></div>
+    <div class="tools" style="margin-top:4px"><button class="main" id="finish"></button></div>
+  </div>
   <div class="tools" id="endRow" hidden><button class="main" id="save"></button><button class="alt" id="again"></button></div>
   <p class="hint" id="hint"></p>
 </div>
@@ -106,20 +110,22 @@ const COPY = {
   go: "好啦我畫",
   paper: "（卡片）",
   drawHere: "用手指畫在這裡",
-  clear: "重畫", finish: "畫好了",
+  undo: "上一步", clear: "重畫", finish: "畫好了",
   // 畫到第幾秒時他在旁邊喊的話
   cheer: { 0: "快快快！！", 8: "喔喔喔這是什麼！！", 16: "好厲害好厲害", 22: "剩幾秒而已！！\n沒畫完也沒關係！！" },
   timeUp: "時間到！！！\n給我看給我看",
   // 他的評語（隨機挑一句）
   reviews: [
-    "這是⋯魯道夫嗎？\n好像！！鼻子尤其像！！",
-    "天啊這根本是組長本人。\n我不敢貼出來。",
-    "我看不懂。\n但我哭了QAQ",
-    "這一筆。就是這一筆。\n大師。",
-    "我要把它貼在倉庫門口，\n讓全村都看到！！",
-    "阿鹿說她看得出來這是她。\n（她剛剛路過）",
+    "哇——這條線！！\n它從這裡一路走到那裡欸！！\n怎麼做到的！！",
+    "你用了顏色！！！\n天才才會想到要用顏色！！",
+    "等一下，這是你用「手」畫的嗎？？\n手欸！！太強了吧！！",
+    "三十秒就畫完了！！\n我寫一張大吉都要兩分鐘！！",
+    "它是方的！！卡片是方的！！\n你畫在方的裡面！！完美！！",
+    "我要裱起來。\n我不知道裱是什麼意思但我要裱。",
+    "這個角落！！\n這個角落特別有角落的感覺！！",
+    "這個留白⋯白得好白喔⋯\n我好感動QAQ",
   ],
-  blank: "⋯空白的。\n很有意境。我收下了。",      // 一筆都沒畫
+  blank: "⋯空白的！！好乾淨！！\n你怎麼忍得住！！",      // 一筆都沒畫
   caption: "給小精靈的聖誕卡",
   reviewLabel: "小精靈：",
   save: "存起來", again: "再畫一張",
@@ -130,6 +136,7 @@ const COLORS = ["#50423c", "#b0363f", "#3f6b4a", "#e0a92e"];
 
 const TOTAL = +new URLSearchParams(location.search).get('t') || 30;      // 測試時可以用 ?t=5 縮短
 const $ = id => document.getElementById(id), cv = $('cv'), ctx = cv.getContext('2d');
+let lines = [];                                          // 畫過的每一筆：{ color, pts }
 let state = 'intro', color = COLORS[0], strokes = 0, t0 = 0, raf, said = {}, drawing = false, last = null, photo = null;
 function face(mode) { for (const id of ['worry', 'smile', 'awk']) $(id).style.display = id === mode ? '' : 'none'; }
 function say(text) { const el = $('say'); el.textContent = text; el.classList.remove('pop'); void el.offsetWidth; el.classList.add('pop'); }
@@ -146,7 +153,7 @@ function intro() {
   show('startRow', true); show('drawRow', false); show('endRow', false); $('hint').textContent = '';
 }
 function begin() {
-  state = 'draw'; strokes = 0; said = {}; photo = null; sizeCanvas(); $('paper').classList.remove('locked'); $('ph').textContent = COPY.drawHere;
+  state = 'draw'; lines = []; strokes = 0; said = {}; photo = null; sizeCanvas(); $('undo').disabled = $('clear').disabled = true; $('paper').classList.remove('locked'); $('ph').textContent = COPY.drawHere;
   face('smile'); show('startRow', false); show('drawRow', true); t0 = performance.now(); cancelAnimationFrame(raf); raf = requestAnimationFrame(tick);
 }
 function tick(now) {
@@ -159,12 +166,17 @@ function tick(now) {
 }
 // ── 畫圖 ──
 function pos(e) { const r = cv.getBoundingClientRect(); return [e.clientX - r.left, e.clientY - r.top]; }
-cv.addEventListener('pointerdown', e => { if (state !== 'draw') return; e.preventDefault(); cv.setPointerCapture(e.pointerId); drawing = true; last = pos(e); strokes++; show('ph', false);
-  ctx.strokeStyle = ctx.fillStyle = color; ctx.beginPath(); ctx.arc(last[0], last[1], 2.5, 0, Math.PI * 2); ctx.fill(); });
-cv.addEventListener('pointermove', e => { if (!drawing || state !== 'draw') return; const p = pos(e); ctx.beginPath(); ctx.moveTo(last[0], last[1]); ctx.lineTo(p[0], p[1]); ctx.stroke(); last = p; });
+function dot(p, c) { ctx.strokeStyle = ctx.fillStyle = c; ctx.beginPath(); ctx.arc(p[0], p[1], 2.5, 0, Math.PI * 2); ctx.fill(); }
+function seg(a, b) { ctx.beginPath(); ctx.moveTo(a[0], a[1]); ctx.lineTo(b[0], b[1]); ctx.stroke(); }
+function syncTools() { strokes = lines.length; $('undo').disabled = $('clear').disabled = !strokes; $('ph').textContent = COPY.drawHere; show('ph', !strokes); }
+function redraw() { sizeCanvas(); for (const l of lines) { dot(l.pts[0], l.color); for (let i = 1; i < l.pts.length; i++) seg(l.pts[i - 1], l.pts[i]); } }
+cv.addEventListener('pointerdown', e => { if (state !== 'draw') return; e.preventDefault(); cv.setPointerCapture(e.pointerId); drawing = true; last = pos(e);
+  lines.push({ color, pts: [last] }); dot(last, color); syncTools(); });
+cv.addEventListener('pointermove', e => { if (!drawing || state !== 'draw') return; const p = pos(e); ctx.strokeStyle = color; seg(last, p); lines[lines.length - 1].pts.push(p); last = p; });
 ['pointerup', 'pointercancel'].forEach(t => cv.addEventListener(t, () => { drawing = false; }));
 COLORS.forEach((c, i) => { const b = document.createElement('button'); b.className = 'dot' + (i ? '' : ' on'); b.style.background = c; b.setAttribute('aria-label', '顏色'); b.addEventListener('click', () => { color = c; [...$('dots').children].forEach(x => x.classList.toggle('on', x === b)); }); $('dots').appendChild(b); });
-$('clear').addEventListener('click', () => { sizeCanvas(); strokes = 0; $('ph').textContent = COPY.drawHere; show('ph', true); });
+$('undo').addEventListener('click', () => { if (state !== 'draw' || !lines.length) return; lines.pop(); redraw(); syncTools(); });
+$('clear').addEventListener('click', () => { if (state !== 'draw') return; lines = []; redraw(); syncTools(); });
 // ── 時間到／畫好了 ──
 function compose(review) {                              // 把畫、標題和他的評語合成一張可以存的圖
   const W = 1080, H = 1320, out = document.createElement('canvas'); out.width = W; out.height = H; const x = out.getContext('2d');
@@ -194,7 +206,7 @@ $('save').addEventListener('click', async () => {
   const a = document.createElement('a'); a.href = photo; a.download = 'card-for-elf.png'; document.body.appendChild(a); a.click(); a.remove();
 });
 $('again').addEventListener('click', () => { intro(); begin(); say(COPY.cheer[0]); });
-$('go').textContent = COPY.go; $('clear').textContent = COPY.clear; $('finish').textContent = COPY.finish; $('save').textContent = COPY.save; $('again').textContent = COPY.again;
+$('go').textContent = COPY.go; $('undo').textContent = '↶ ' + COPY.undo; $('clear').textContent = COPY.clear; $('finish').textContent = COPY.finish; $('save').textContent = COPY.save; $('again').textContent = COPY.again;
 $('go').addEventListener('click', begin);
 intro();
 </script>
