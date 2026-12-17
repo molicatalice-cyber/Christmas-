@@ -1,6 +1,234 @@
 <!doctype html>
-<html lang="zh-Hant"><head><meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1"><meta name="robots" content="noindex">
+<html lang="zh-Hant">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="robots" content="noindex">
+<meta name="theme-color" content="#f6efe3">
 <title>接禮物</title>
-<style>body{margin:0;min-height:100dvh;display:flex;flex-direction:column;align-items:center;justify-content:center;background:#a3423f;color:#fbefe6;font-family:"PingFang TC","Noto Sans TC","Microsoft JhengHei",sans-serif;text-align:center;padding:24px}h1{font-size:24px;letter-spacing:.15em}p{opacity:.85}</style>
-</head><body><div style="font-size:60px">🎁</div><h1>接禮物</h1><p>這一格還在包裝中，<br>到了那天再來打開吧。</p></body></html>
+<style>
+  :root { --bg:#f6efe3; --card:#fffdf9; --line:#e2d6c3; --brown:#6b5646; --ink:#5a1a20; --red:#b0363f; --leaf:#3f6b4a; --out:#50423c; }
+  * { box-sizing:border-box; -webkit-tap-highlight-color:transparent; }
+  html,body { margin:0; min-height:100%; overscroll-behavior:none; }
+  body {
+    background:var(--bg); color:var(--ink);
+    font-family:"Hiragino Maru Gothic ProN","PingFang TC","Noto Sans TC","Microsoft JhengHei",sans-serif;
+    display:flex; flex-direction:column; align-items:center; min-height:100dvh; padding:12px 12px 20px; text-align:center;
+    -webkit-user-select:none; user-select:none;
+  }
+  .stage { position:relative; width:min(100%, 380px, calc((100dvh - 96px) * 360 / 520)); aspect-ratio:360/520; border-radius:22px; overflow:hidden; border:1px solid var(--line); background:#e9eee4; touch-action:none; }
+  .stage > svg.bg { position:absolute; inset:0; width:100%; height:100%; display:block; }
+  .bar { position:absolute; left:14%; right:5%; top:2.6%; height:1.5%; min-height:6px; border-radius:99px; background:rgba(255,253,249,.7); overflow:hidden; z-index:6; }
+  .bar i { display:block; height:100%; background:var(--leaf); border-radius:99px; transform-origin:0 50%; }
+  .bar.low i { background:var(--red); }
+  .count { position:absolute; right:5%; top:5.4%; z-index:6; font-size:15px; font-weight:700; color:var(--ink); background:rgba(255,253,249,.85); border-radius:99px; padding:2px 12px; font-variant-numeric:tabular-nums; }
+  .music { position:absolute; top:1.2%; left:2.5%; z-index:8; width:32px; height:32px; border-radius:50%; border:1px solid var(--line); background:rgba(255,253,249,.9); color:var(--ink); font-size:15px; line-height:1; padding:0; cursor:pointer; }
+  .music.off { color:#c3b5a3; text-decoration:line-through; }
+  /* 雪橇和阿鹿（在後面一點） */
+  #sled { position:absolute; left:40%; right:0; bottom:16.5%; height:30%; z-index:2; transition:transform 1.7s cubic-bezier(.5,0,.9,.4), opacity .4s 1.4s; }
+  #sled.fly { transform:translate(85%, -150%) rotate(-14deg); opacity:0; }
+  #sled svg { position:absolute; left:0; bottom:0; width:66%; height:auto; overflow:visible; }
+  #sled img { position:absolute; right:0; bottom:0; height:100%; width:auto; }
+  #sled.bump svg { animation:bump .25s ease-out; } @keyframes bump { 40% { transform:translateY(3%) scale(1.03,.97); } }
+  /* 掉下來的東西 */
+  .item { position:absolute; left:0; top:0; width:12%; aspect-ratio:1/1; z-index:3; will-change:transform; pointer-events:none; }
+  .item svg { width:100%; height:100%; display:block; overflow:visible; }
+  .item.landed { transition:opacity .8s 1.6s; opacity:0; z-index:1; }
+  .item.fly { transition:transform .45s cubic-bezier(.3,.2,.4,1), opacity .2s .35s; opacity:0; z-index:4; }
+  /* 小精靈 */
+  #elf { position:absolute; left:0; bottom:6%; width:24%; z-index:5; will-change:transform; pointer-events:none; }
+  #elf img { width:100%; height:auto; display:block; }
+  #elf .sack { position:absolute; left:14%; right:14%; top:-17%; }
+  #elf .sack svg { width:100%; height:auto; display:block; overflow:visible; }
+  #elf .snowcap { position:absolute; left:20%; right:16%; top:-9%; display:none; } #elf.snowy .snowcap { display:block; }
+  #elf.hop img { animation:hop .3s ease-out; } @keyframes hop { 40% { transform:translateY(-8%); } }
+  .bubble { position:absolute; z-index:7; left:0; top:0; max-width:62%; padding:5px 10px 6px; background:var(--card); border:1.5px solid var(--out); border-radius:13px; font-size:13.5px; line-height:1.45; font-weight:700; white-space:pre-line;
+    pointer-events:none; opacity:0; transition:opacity .15s; will-change:transform; }
+  .bubble.on { opacity:1; }
+  /* 開場與結尾的卡片 */
+  .panel { position:absolute; left:7%; right:7%; top:16%; z-index:9; padding:16px 16px 18px; background:rgba(255,253,249,.96); border:1px solid var(--line); border-radius:18px; box-shadow:0 10px 24px rgba(90,60,40,.16); animation:pop .3s ease-out; }
+  @keyframes pop { from { transform:scale(.92); opacity:0; } }
+  .panel small { display:block; font-size:10.5px; color:var(--brown); letter-spacing:.12em; margin-top:10px; }
+  .panel p { margin:2px 0 0; font-size:15px; line-height:1.7; font-weight:700; white-space:pre-line; }
+  .panel .big { font-size:44px; line-height:1.1; color:var(--red); font-weight:700; margin:0 0 2px; font-variant-numeric:tabular-nums; }
+  .panel .unit { font-size:13px; color:var(--brown); margin-bottom:4px; }
+  button.main { margin-top:14px; font:inherit; font-size:16px; font-weight:700; color:#fff8ee; background:var(--leaf); border:0; border-radius:99px; padding:11px 28px; cursor:pointer; transition:transform .12s; }
+  button.main:active { transform:scale(.96); }
+  .hint { margin:8px 0 0; font-size:12px; color:var(--brown); min-height:1.5em; }
+  .credit { margin:6px 0 0; font-size:10px; line-height:1.6; color:#b3a594; }
+  [hidden] { display:none !important; }
+  .snow { position:absolute; inset:0; pointer-events:none; overflow:hidden; z-index:1; container-type:size; }
+  .snow i { position:absolute; top:-3%; border-radius:50%; background:#fff; animation:fall linear infinite; }
+  @keyframes fall { to { transform:translate(var(--dx), 110cqh); } }
+  @media (prefers-reduced-motion:reduce) { .snow i, #elf.hop img, #sled.bump svg, .panel { animation:none; } }
+</style>
+</head>
+<body>
+<div class="stage" id="stage">
+  <svg class="bg" viewBox="0 0 360 520" preserveAspectRatio="xMidYMid slice" aria-hidden="true">
+    <defs><linearGradient id="sky" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#dbe6df"/><stop offset="1" stop-color="#eef1e6"/></linearGradient>
+      <filter id="wob" x="-5%" y="-5%" width="110%" height="110%"><feTurbulence type="fractalNoise" baseFrequency=".03" numOctaves="2" seed="11"/><feDisplacementMap in="SourceGraphic" scale="3"/></filter></defs>
+    <rect width="360" height="520" fill="url(#sky)"/>
+    <g fill="#d3ddd0"><path d="M-6 440 L14 330 L34 440 Z"/><path d="M30 440 L52 306 L74 440 Z"/><path d="M96 440 L112 344 L128 440 Z"/><path d="M150 440 L172 320 L194 440 Z"/><path d="M214 440 L232 338 L250 440 Z"/><path d="M246 440 L270 300 L294 440 Z"/><path d="M300 440 L318 326 L336 440 Z"/></g>
+    <g fill="#bfd0bf"><path d="M-12 446 L18 280 L48 446 Z"/><path d="M60 446 L82 352 L104 446 Z"/><path d="M308 446 L340 262 L372 446 Z"/></g>
+    <rect y="436" width="360" height="90" fill="#fbf8f0"/>
+    <g filter="url(#wob)" fill="none" stroke-linecap="round"><path d="M-5 438 C40 434 90 441 140 437 C200 433 260 441 365 436" stroke="#fff" stroke-width="8"/><path d="M-5 442 C40 438 90 445 140 441 C200 437 260 445 365 440" stroke="#d9cdb8" stroke-width="1.4"/><path d="M40 492 C70 489 100 493 130 490 M210 500 C240 497 262 501 300 498" stroke="#e7ddcb" stroke-width="1.4"/></g>
+  </svg>
+  <div class="snow" id="snow"></div>
+  <div id="sled">
+    <svg viewBox="0 0 150 110" fill="none" stroke="#50423c" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+      <g id="pile"></g>
+      <g filter="url(#wob)">
+        <path d="M14 70 C10 58 12 50 22 48 C26 60 34 66 46 66 L118 66 C128 66 134 60 136 50 C144 52 146 62 140 74 C136 82 126 86 116 86 L34 86 C24 86 17 80 14 70 Z" fill="#b0363f"/>
+        <path d="M30 74 L122 74" stroke="#e9bf4f" stroke-width="3"/>
+        <path d="M38 86 L34 98 M110 86 L114 98"/>
+        <path d="M10 98 C40 102 100 102 136 98 C144 97 148 92 146 86"/>
+        <path d="M140 62 C146 60 150 58 156 58" stroke-width="2"/>
+      </g>
+    </svg>
+    <img src="img/deer.png" alt="">
+  </div>
+  <div id="items"></div>
+  <div id="elf"><div class="sack"><svg viewBox="0 0 80 30" fill="none" stroke="#50423c" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><g filter="url(#wob)"><path d="M6 8 C4 22 16 28 40 28 C64 28 76 22 74 8 Z" fill="#c58a52"/><ellipse cx="40" cy="8" rx="34" ry="6" fill="#8a5632"/><path d="M14 16 L66 16 M22 22 L58 22" stroke="#a9713f" stroke-width="1.6"/></g></svg></div>
+    <div class="snowcap"><svg viewBox="0 0 60 22" style="width:100%;display:block"><path d="M4 18 C2 8 14 2 30 2 C46 2 58 8 56 18 C46 22 14 22 4 18 Z" fill="#fff" stroke="#50423c" stroke-width="2.4"/></svg></div>
+    <img src="img/elf.png" alt=""></div>
+  <div class="bubble" id="bubble"></div>
+  <div class="bar" id="bar" hidden><i id="fill"></i></div>
+  <div class="count" id="count" hidden></div>
+  <button class="music" id="music" aria-label="音樂" hidden>♪</button>
+  <div class="panel" id="intro"><small id="iWho"></small><p id="iText"></p><button class="main" id="go"></button></div>
+  <div class="panel" id="result" hidden><div class="unit" id="rLabel"></div><div class="big" id="rNum"></div><small id="rWho1"></small><p id="rElf"></p><small id="rWho2"></small><p id="rDeer"></p><button class="main" id="again"></button></div>
+</div>
+<p class="hint" id="hint"></p>
+<p class="credit" id="credit" hidden>音樂：Kevin MacLeod〈Jingle Bells〉（incompetech.com）CC BY 4.0</p>
+
+<script>
+// ───────── 文案都在這裡，要改字改這一段就好 ─────────
+const COPY = {
+  names: { elf: "小精靈", deer: "阿鹿" },
+  intro: "恩人！！聖誕節快到了要裝車了！！\n包裝組在樓上一直丟禮物下來，\n我一個人接不完QAQ",
+  go: "我來幫忙",
+  hint: "手指左右滑，小精靈會跟著跑",
+  start: "來了來了！！",
+  miss: ["沒關係雪很軟！", "那個等一下撿！", "啊。", "沒事沒事！"],            // 沒接到時偶爾說
+  streak: ["你好會接！！", "哇哇哇！！", "再來再來！！"],                    // 連續接到五個
+  note: "這個不用接啦！！", cocoa: "欸我的！", snowball: "噗。",              // 接到奇怪的東西
+  last: "剩一點點！！",                                                    // 最後五秒
+  done: "裝好了裝好了！！出發——",
+  resultLabel: "接到", unit: "個",
+  // 結尾的誇獎，依接到的數量：{n} 會換成數字，{m} 是少一個的數字
+  praise: [
+    [16, "{n} 個！！！雪橇都要塌了！！\n你是不是包裝組派來的！！"],
+    [6,  "{n} 個！！你的手是磁鐵嗎！！\n怎麼接的！！用手嗎！！"],
+    [1,  "{n} 個！！{n} 個欸！！\n比 {m} 個還多！！"],
+    [0,  "零個！！好乾淨的雪橇！！\n阿鹿拉起來好輕鬆！！"],
+  ],
+  deer: "⋯我拉。",
+  again: "再接一次",
+};
+// ─────────────────────────────────────────────────
+
+const TOTAL = +new URLSearchParams(location.search).get('t') || 30;      // 測試時可以用 ?t=6 縮短
+const $ = id => document.getElementById(id), stage = $('stage'), elf = $('elf'), bubble = $('bubble');
+const SVG = (inner) => `<svg viewBox="0 0 32 32" fill="none" stroke="#50423c" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><g filter="url(#wob)">${inner}</g></svg>`;
+const gift = (box, ribbon) => SVG(`<rect x="5" y="12" width="22" height="16" rx="1.5" fill="${box}"/><rect x="3.5" y="8" width="25" height="6" rx="1.5" fill="${box}"/><path d="M16 8 L16 28" stroke="${ribbon}" stroke-width="3.4"/><path d="M16 8 C12 2 6 3 8 6 C10 8 14 8 16 8 C18 2 24 3 24 6 C22 8 18 8 16 8" fill="${ribbon}"/>`);
+const ART = {
+  g1: gift('#b0363f', '#f3cf5a'), g2: gift('#3f6b4a', '#fff8ee'), g3: gift('#e9bf4f', '#b0363f'),
+  note: SVG(`<path d="M7 4 L25 5 L24 28 L8 27 Z" fill="#fffaf0"/><text x="16" y="13" font-size="6.5" font-weight="700" text-anchor="middle" fill="#5a1a20" stroke="none">借據</text><path d="M10 17 L22 17 M10 21 L19 21" stroke-width="1.1" stroke="#c9a98f"/><circle cx="20.5" cy="23.5" r="2.8" stroke="#b0363f" stroke-width="1.1"/>`),
+  cocoa: SVG(`<path d="M7 11 L9 26 C13 28 19 28 23 26 L25 11 Z" fill="#fffaf0"/><ellipse cx="16" cy="11" rx="9" ry="2.6" fill="#8a5632"/><path d="M25 14 C31 13 31 21 24 21"/>`),
+  snowball: SVG(`<circle cx="16" cy="17" r="10" fill="#fff"/><path d="M11 14 C12 11 14 10 16 10" stroke="#d9e2e6" stroke-width="1.6"/>`),
+};
+const GIFTS = ['g1', 'g2', 'g3'], ODD = ['note', 'cocoa', 'snowball', 'snowball'];
+let W = 0, H = 0, state = 'intro', elfX = .5, targetX = .5, items = [], caught = 0, streak = 0, t0 = 0, lastT = 0, nextSpawn = 0, raf, bubbleTimer, saidLast = false, oddSaid = {};
+const player = new Audio(); let musicOn = true, musicStarted = false;
+
+function measure() { const r = stage.getBoundingClientRect(); W = r.width; H = r.height; }
+function snow() { for (let i = 0; i < 26; i++) { const f = document.createElement('i'), s = 2 + Math.random() * 4; f.style.cssText = `left:${Math.random() * 100}%;width:${s}px;height:${s}px;opacity:${(.5 + Math.random() * .5).toFixed(2)};animation-duration:${6 + Math.random() * 6}s;animation-delay:${-Math.random() * 12}s;--dx:${(Math.random() * 40 - 20).toFixed(0)}px`; $('snow').appendChild(f); } }
+function elfMetrics() { const w = W * .24, h = w / .824; return { w, h, top: H * .94 - h, cx: elfX * (W - w) + w / 2 }; }
+function placeElf() { const m = elfMetrics(); elf.style.transform = `translateX(${(m.cx - m.w / 2).toFixed(1)}px)`;
+  if (bubble.classList.contains('on')) { const bw = bubble.offsetWidth; bubble.style.transform = `translate(${Math.min(Math.max(m.cx - bw / 2, 6), W - bw - 6).toFixed(1)}px, ${(m.top - bubble.offsetHeight - H * .07).toFixed(1)}px)`; } }
+function say(text, ms) { clearTimeout(bubbleTimer); bubble.textContent = text; bubble.classList.add('on'); placeElf(); bubbleTimer = setTimeout(() => bubble.classList.remove('on'), ms || 1300); }
+function hop() { elf.classList.remove('hop'); void elf.offsetWidth; elf.classList.add('hop'); }
+const pick = a => a[Math.floor(Math.random() * a.length)];
+
+// 雪橇上的禮物堆
+function pile() {
+  const cols = [5, 4, 4, 3, 3, 2, 2, 1], colors = ['#b0363f', '#3f6b4a', '#e9bf4f']; let out = '', k = 0;
+  for (let row = 0; row < cols.length && k < caught; row++) for (let c = 0; c < cols[row] && k < caught; c++, k++) {
+    const w = 17, x = 75 - cols[row] * w / 2 + c * w + (row % 2 ? 2 : -1), y = 50 - row * 14, col = colors[(k * 7 + row) % 3], rib = col === '#e9bf4f' ? '#b0363f' : col === '#3f6b4a' ? '#fff8ee' : '#f3cf5a';
+    out += `<g transform="rotate(${(k * 37 % 13) - 6} ${x + 8} ${y + 8})"><rect x="${x}" y="${y}" width="15.5" height="14.5" rx="1.5" fill="${col}" stroke-width="2"/><path d="M${x + 7.7} ${y} L${x + 7.7} ${y + 14.5}" stroke="${rib}" stroke-width="2.6"/></g>`;
+  }
+  $('pile').innerHTML = out; $('count').textContent = caught;
+}
+
+function spawn() {
+  const type = Math.random() < .2 ? pick(ODD) : pick(GIFTS), el = document.createElement('div');
+  el.className = 'item'; el.innerHTML = ART[type]; $('items').appendChild(el);
+  const size = W * .12; items.push({ el, type, x: size / 2 + Math.random() * (W - size), y: -size, vy: H * (.30 + Math.random() * .14), rot: Math.random() * 40 - 20, vr: Math.random() * 80 - 40, size });
+}
+function onCatch(it) {
+  hop();
+  if (GIFTS.includes(it.type)) {
+    caught++; streak++; pile(); const s = $('sled'); s.classList.remove('bump'); void s.offsetWidth; s.classList.add('bump');
+    const sr = $('sled').getBoundingClientRect(), st = stage.getBoundingClientRect();           // 飛到雪橇上
+    it.el.classList.add('fly'); it.el.style.transform = `translate(${(sr.left - st.left + sr.width * .3).toFixed(0)}px, ${(sr.top - st.top + sr.height * .35).toFixed(0)}px) scale(.5)`;
+    if (streak && streak % 5 === 0) say(pick(COPY.streak));
+  } else {
+    it.el.classList.add('fly'); it.el.style.opacity = 0;
+    if (it.type === 'snowball') { elf.classList.add('snowy'); setTimeout(() => elf.classList.remove('snowy'), 3200); }
+    if (!oddSaid[it.type] || it.type !== 'snowball') say(COPY[it.type]); oddSaid[it.type] = 1;
+  }
+  setTimeout(() => it.el.remove(), 700);
+}
+function onLand(it) {
+  it.el.classList.add('landed'); if (GIFTS.includes(it.type)) { streak = 0; if (Math.random() < .3) say(pick(COPY.miss), 1000); }
+  setTimeout(() => it.el.remove(), 2600);
+}
+function tick(now) {
+  if (state !== 'play') return;
+  const dt = Math.min(.05, (now - lastT) / 1000); lastT = now; const el = (now - t0) / 1000;
+  elfX += (targetX - elfX) * Math.min(1, dt * 14); placeElf();
+  const m = elfMetrics(), catchY = m.top - H * .02, ground = H * .915;
+  if (el >= nextSpawn && el < TOTAL - 1.2) { spawn(); nextSpawn = el + (.55 + Math.random() * .5) * (TOTAL < 30 ? TOTAL / 30 * 2 : 1); }
+  items = items.filter(it => {
+    const py = it.y; it.y += it.vy * dt; it.rot += it.vr * dt;
+    if (py < catchY && it.y >= catchY && Math.abs(it.x - m.cx) < m.w * .5) { onCatch(it); return false; }
+    if (it.y >= ground) { it.el.style.transform = `translate(${(it.x - it.size / 2).toFixed(1)}px, ${(ground - it.size / 2).toFixed(1)}px) rotate(${it.rot.toFixed(0)}deg)`; onLand(it); return false; }
+    it.el.style.transform = `translate(${(it.x - it.size / 2).toFixed(1)}px, ${(it.y - it.size / 2).toFixed(1)}px) rotate(${it.rot.toFixed(0)}deg)`; return true;
+  });
+  $('fill').style.transform = `scaleX(${Math.max(0, 1 - el / TOTAL).toFixed(4)})`; $('bar').classList.toggle('low', el / TOTAL > .83);
+  if (!saidLast && el / TOTAL > .83) { saidLast = true; say(COPY.last); }
+  if (el >= TOTAL && !items.length) return finish();
+  if (el >= TOTAL + 2.5) return finish();
+  raf = requestAnimationFrame(tick);
+}
+function begin() {
+  measure(); state = 'play'; caught = 0; streak = 0; saidLast = false; oddSaid = {}; items.forEach(i => i.el.remove()); items = []; $('items').innerHTML = ''; pile();
+  $('sled').classList.remove('fly'); $('sled').style.transition = 'none'; void $('sled').offsetWidth; $('sled').style.transition = '';
+  $('intro').hidden = true; $('result').hidden = true; $('bar').hidden = false; $('count').hidden = false; $('hint').textContent = COPY.hint; $('credit').hidden = false;
+  t0 = lastT = performance.now(); nextSpawn = .5; say(COPY.start); cancelAnimationFrame(raf); raf = requestAnimationFrame(tick);
+}
+function finish() {
+  state = 'done'; cancelAnimationFrame(raf); $('items').innerHTML = ''; items = []; $('bar').hidden = true; $('hint').textContent = '';
+  say(COPY.done, 1800); hop(); setTimeout(() => $('sled').classList.add('fly'), 500);
+  setTimeout(() => {
+    const [, line] = COPY.praise.find(([min]) => caught >= min);
+    $('rLabel').textContent = COPY.resultLabel; $('rNum').textContent = caught + ' ' + COPY.unit; $('rWho1').textContent = COPY.names.elf; $('rElf').textContent = line.replaceAll('{n}', caught).replaceAll('{m}', caught - 1 || '零');
+    $('rWho2').textContent = COPY.names.deer; $('rDeer').textContent = COPY.deer; $('again').textContent = COPY.again; $('count').hidden = true; $('result').hidden = false;
+  }, 2300);
+}
+// 手指左右滑
+function aim(e) { if (state !== 'play') return; const r = stage.getBoundingClientRect(), w = r.width * .24; targetX = Math.min(1, Math.max(0, (e.clientX - r.left - w / 2) / (r.width - w))); }
+stage.addEventListener('pointerdown', aim); stage.addEventListener('pointermove', aim);
+window.addEventListener('resize', () => { measure(); placeElf(); });
+// 音樂：按開始的那一下啟動（iPhone 的規則）
+function startMusic() { $('music').hidden = false; if (musicStarted) return; musicStarted = true; player.src = 'music.mp3'; player.loop = true; if (musicOn) player.play().catch(() => {}); }
+$('music').addEventListener('click', e => { e.stopPropagation(); musicOn = !musicOn; $('music').classList.toggle('off', !musicOn); if (!musicStarted) return; musicOn ? player.play().catch(() => {}) : player.pause(); });
+document.addEventListener('visibilitychange', () => { if (!musicStarted) return; document.hidden ? player.pause() : musicOn && player.play().catch(() => {}); lastT = performance.now(); });
+$('go').addEventListener('click', e => { e.stopPropagation(); startMusic(); begin(); });
+$('again').addEventListener('click', e => { e.stopPropagation(); begin(); });
+$('iWho').textContent = COPY.names.elf; $('iText').textContent = COPY.intro; $('go').textContent = COPY.go;
+snow(); measure(); placeElf(); pile();
+</script>
+</body>
+</html>
