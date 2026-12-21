@@ -1,6 +1,109 @@
 <!doctype html>
-<html lang="zh-Hant"><head><meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1"><meta name="robots" content="noindex">
+<html lang="zh-Hant">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="robots" content="noindex">
+<meta name="theme-color" content="#241c17">
 <title>冬至的燭光</title>
-<style>body{margin:0;min-height:100dvh;display:flex;flex-direction:column;align-items:center;justify-content:center;background:#a3423f;color:#fbefe6;font-family:"PingFang TC","Noto Sans TC","Microsoft JhengHei",sans-serif;text-align:center;padding:24px}h1{font-size:24px;letter-spacing:.15em}p{opacity:.85}</style>
-</head><body><div style="font-size:60px">🎁</div><h1>冬至的燭光</h1><p>這一格還在包裝中，<br>到了那天再來打開吧。</p></body></html>
+<style>
+  :root { --night:#241c17; --cream:#f4e6d2; --dim:#a8937c; --wax:#e3b25a; --line:#4a3b30; }
+  * { box-sizing:border-box; -webkit-tap-highlight-color:transparent; }
+  html,body { margin:0; min-height:100%; background:var(--night); }
+  body {
+    color:var(--cream);
+    font-family:"Hiragino Maru Gothic ProN","PingFang TC","Noto Sans TC","Microsoft JhengHei",sans-serif;
+    display:flex; flex-direction:column; align-items:center; min-height:100dvh; padding:6vh 24px 40px; text-align:center;
+  }
+  .candle { position:relative; width:min(56vw,210px); flex:none; }
+  .candle svg { width:100%; height:auto; display:block; overflow:visible; }
+  .glow { position:absolute; left:50%; top:30%; width:260%; aspect-ratio:1/1; transform:translate(-50%,-50%); border-radius:50%; pointer-events:none;
+    background:radial-gradient(circle, rgba(255,190,96,.34) 0%, rgba(255,170,80,.14) 28%, rgba(255,160,70,0) 62%); opacity:0; transition:opacity 2.2s; }
+  .lit .glow { opacity:1; animation:breathe 3.6s ease-in-out infinite; }
+  @keyframes breathe { 0%,100% { transform:translate(-50%,-50%) scale(1); } 45% { transform:translate(-50%,-50%) scale(1.06); } 70% { transform:translate(-50%,-50%) scale(.97); } }
+  #flame { opacity:0; transform-box:fill-box; transform-origin:50% 100%; transition:opacity 1.2s; }
+  .lit #flame { opacity:1; animation:flick 1.7s ease-in-out infinite; }
+  @keyframes flick { 0%,100% { transform:scale(1,1) rotate(-1deg); } 25% { transform:scale(.95,1.06) rotate(2deg); } 50% { transform:scale(1.03,.96) rotate(-2deg); } 75% { transform:scale(.97,1.04) rotate(1deg); } }
+  .ask { margin:22px 0 0; font-size:16px; line-height:1.8; color:var(--cream); transition:opacity .8s; }
+  button.main { margin-top:16px; font:inherit; font-size:16px; font-weight:700; color:var(--night); background:var(--wax); border:0; border-radius:99px; padding:12px 30px; cursor:pointer; transition:transform .12s, opacity .8s; }
+  button.main:active { transform:scale(.96); }
+  .lit .ask, .lit button.main { opacity:0; pointer-events:none; position:absolute; }
+  .words { width:min(100%,340px); margin-top:26px; font-size:17px; line-height:2; min-height:40vh; }
+  .words p { margin:0 0 1.1em; }
+  .words span { display:block; opacity:0; transform:translateY(6px); transition:opacity 1.6s ease, transform 1.6s ease; }
+  .words span.on { opacity:1; transform:none; }
+  .words p.pray { color:#f8d9a0; }
+  .care { width:min(100%,320px); margin-top:48px; padding-top:18px; border-top:1px solid var(--line); font-size:12px; line-height:1.9; color:var(--dim); white-space:pre-line; opacity:0; transition:opacity 2s; }
+  .care.on { opacity:1; }
+  .music { position:fixed; top:12px; left:12px; z-index:8; width:34px; height:34px; border-radius:50%; border:1px solid var(--line); background:rgba(36,28,23,.8); color:var(--cream); font-size:16px; line-height:1; padding:0; cursor:pointer; }
+  .music.off { color:#6d5c4d; text-decoration:line-through; }
+  [hidden] { display:none !important; }
+  @media (prefers-reduced-motion:reduce) { .lit .glow, .lit #flame { animation:none; } .words span { transition:opacity .3s; transform:none; } }
+</style>
+</head>
+<body>
+<div class="candle" id="candle" aria-hidden="true">
+  <div class="glow"></div>
+  <svg viewBox="0 0 120 130" fill="none" stroke="#3a2c22" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round">
+    <defs><filter id="wob" x="-5%" y="-5%" width="110%" height="110%"><feTurbulence type="fractalNoise" baseFrequency=".03" numOctaves="2" seed="5"/><feDisplacementMap in="SourceGraphic" scale="2.4"/></filter></defs>
+    <g id="flame" stroke="none"><path d="M60 12 C50 30 44 42 46 54 C48 64 54 70 60 70 C66 70 72 64 74 54 C76 42 70 30 60 12 Z" fill="#ffb94f"/><path d="M60 34 C55 44 53 52 54 58 C55 63 57 66 60 66 C63 66 65 63 66 58 C67 52 65 44 60 34 Z" fill="#fff3c9"/></g>
+    <g filter="url(#wob)">
+      <path d="M60 68 L60 80" stroke="#3a2c22" stroke-width="2.4"/>
+      <!-- 杯墊 -->
+      <ellipse cx="60" cy="118" rx="52" ry="8" fill="#6b5646"/>
+      <!-- 蜂蠟小蠟燭 -->
+      <path d="M26 82 L26 110 C26 118 94 118 94 110 L94 82 Z" fill="#e3b25a"/>
+      <ellipse cx="60" cy="82" rx="34" ry="8" fill="#f1cb7c"/>
+      <path d="M34 96 C36 100 36 104 34 108 M86 94 C84 99 85 103 87 107" stroke="#c9963f" stroke-width="1.8"/>
+    </g>
+  </svg>
+</div>
+<p class="ask" id="ask"></p>
+<button class="main" id="go"></button>
+<div class="words" id="words"></div>
+<p class="care" id="care"></p>
+<button class="music" id="music" aria-label="聲音" hidden>♪</button>
+
+<script>
+// ───────── 文字都在這裡，要改字改這一段就好 ─────────
+const COPY = {
+  ask: "先把蠟燭點起來。",
+  go: "點好了",
+  // 每一段是一個陣列；空一行＝換段。pray: true 的那段是祈禱文，顏色會暖一點
+  words: [
+    { lines: ["嗨，是我。"] },
+    { lines: ["今天是冬至，一年裡夜最長的一天。", "從明天開始，白天會一點一點長回來。"] },
+    { lines: ["我想陪你點一下這顆蠟燭。", "看著火就好。"] },
+    { pray: true, lines: ["願這一小盞火，陪最長的夜坐一會兒。", "願走了一整年的身體，今晚睡得很沉。", "願光一天一天回來的路上，我們都平安。"] },
+    { lines: ["冬至快樂。"] },
+  ],
+  care: "這是蜂蠟做的小蠟燭。\n第一次點，請讓表面整圈都融化再熄。\n下面墊個不怕燙的杯墊，人離開房間前先熄掉。",
+};
+// 錄音：有檔案時填檔名（例如 "voice.m4a"），TIMES 填每一行出現的秒數；沒有錄音就留空，字會照固定節奏出現
+const AUDIO = "";
+const TIMES = [];
+const STEP = 3.4;                                        // 沒有錄音時，每一行間隔幾秒
+// ─────────────────────────────────────────────────
+
+const $ = id => document.getElementById(id), FAST = +new URLSearchParams(location.search).get('fast') || 1;   // 測試用：?fast=10
+const spans = [];
+for (const para of COPY.words) { const p = document.createElement('p'); if (para.pray) p.className = 'pray'; for (const l of para.lines) { const s = document.createElement('span'); s.textContent = l; p.appendChild(s); spans.push(s); } $('words').appendChild(p); }
+$('ask').textContent = COPY.ask; $('go').textContent = COPY.go; $('care').textContent = COPY.care;
+const player = AUDIO ? new Audio(AUDIO) : null; let soundOn = true, shown = 0;
+function reveal(n) { while (shown < n && shown < spans.length) spans[shown++].classList.add('on'); if (shown >= spans.length) setTimeout(() => $('care').classList.add('on'), 2500 / FAST); }
+$('go').addEventListener('click', () => {
+  document.body.classList.add('lit'); $('candle').classList.add('lit');
+  if (player && TIMES.length === spans.length) {          // 跟著錄音走
+    $('music').hidden = false; player.play().catch(() => {});
+    player.addEventListener('timeupdate', () => reveal(TIMES.filter(t => t <= player.currentTime).length));
+    player.addEventListener('ended', () => reveal(spans.length));
+  } else {                                               // 沒有錄音：固定節奏
+    if (player) { $('music').hidden = false; player.play().catch(() => {}); }
+    spans.forEach((_, i) => setTimeout(() => reveal(i + 1), (1400 + i * STEP * 1000) / FAST));
+  }
+});
+$('music').addEventListener('click', () => { if (!player) return; soundOn = !soundOn; $('music').classList.toggle('off', !soundOn); player.muted = !soundOn; });
+document.addEventListener('visibilitychange', () => { if (player && document.hidden) player.pause(); else if (player && document.body.classList.contains('lit') && !player.ended && player.currentTime > 0) player.play().catch(() => {}); });
+</script>
+</body>
+</html>
