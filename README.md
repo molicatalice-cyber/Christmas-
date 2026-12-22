@@ -6,7 +6,7 @@
 
 ### 怎麼開
 
-直接用瀏覽器打開 `index.html`，或在這個資料夾跑 `npx serve`。不用安裝或編譯，但需要網路（three.js 和字型從 CDN 載入）。
+直接用瀏覽器打開 `index.html`，或在這個資料夾跑 `npx serve`。不用安裝或編譯。需要網路載入字型；直接打開檔案時，three.js 也會改從 CDN 載入。
 
 ### 操作
 
@@ -33,5 +33,6 @@
 | `js/audio.js` | WebAudio 即時合成的音效與配樂 |
 | `js/player.js` | 玩家移動、飛行、鏡頭 |
 | `js/game.js` | 關卡、規則、輸入、介面 |
+| `vendor/` | three.js 0.170.0（MIT 授權） |
 
 難度調整在 `js/game.js` 的 `NIGHTS`。

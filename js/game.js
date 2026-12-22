@@ -155,12 +155,14 @@ const Gm = {
     $('fact').textContent = pick(FACTS);
     try {
       prog(8, '正在載入 3D 引擎');
-      const cdn = window.THREE_URLS || [
+      // 先用專案自帶的；直接雙擊 index.html（file://）時瀏覽器不准載入本機模組，才改走 CDN
+      const urls = [
+        new URL('vendor/three.module.min.js', document.baseURI).href,
         'https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.min.js',
         'https://unpkg.com/three@0.170.0/build/three.module.min.js',
       ];
       let e;
-      for (const u of cdn) {
+      for (const u of urls) {
         try {
           THREE = await import(u);
           break;
