@@ -120,26 +120,29 @@ const Gfx = {
       fade: 1,
       wake: 0,
       sat: 1.06,
+      tun: 0,
+      fxk: 1,
       res: V2(),
       bloom: 0.5,
     };
     this.mFin = sh(
       this.F,
-      `uniform sampler2D t,tDof,tB;uniform float dofOn,exp,time,asp,hurt,poison,sense,slow,fade,wake,sat,bloom;uniform vec2 res;
+      `uniform sampler2D t,tDof,tB;uniform float dofOn,exp,time,asp,hurt,poison,sense,slow,fade,wake,sat,bloom,tun,fxk;uniform vec2 res;
       vec3 aces(vec3 v){v=mat3(.59719,.076,.0284,.35458,.90834,.13383,.04823,.01566,.83777)*v;vec3 a=v*(v+.0245786)-.000090537,b=v*(.983729*v+.432951)+.238081;return clamp(mat3(1.60475,-.10208,-.00327,-.53108,1.10813,-.07276,-.07367,-.00605,1.07602)*(a/b),0.,1.);}
       vec3 get(vec2 u){vec3 c=texture2D(t,u).rgb;if(dofOn>.5){vec4 d=texture2D(tDof,u);c=mix(c,d.rgb,smoothstep(.07,.34,d.a));}return c;}
       float h1(vec2 p){return fract(sin(dot(p,vec2(12.9898,78.233)))*43758.5453);}
       void main(){vec2 u=vUv,c=u-.5;float r2=dot(c*vec2(min(asp,1.5),1.),c*vec2(min(asp,1.5),1.));
-      if(poison>0.)u+=vec2(sin(u.y*13.+time*3.),cos(u.x*11.+time*2.6))*.007*poison;
+      if(poison>0.)u+=vec2(sin(u.y*13.+time*3.),cos(u.x*11.+time*2.6))*.007*poison*mix(.2,1.,fxk);
       vec2 hx=vec2(0.);float edge=0.;
       if(sense>0.){vec2 p=c*vec2(asp,1.)*17.;vec2 s=vec2(1.,1.732);vec2 a=mod(p,s)-s*.5,b=mod(p-s*.5,s)-s*.5;vec2 g=dot(a,a)<dot(b,b)?a:b;float e=max(dot(abs(g),normalize(s)),abs(g.x));float k=sense*smoothstep(.1,.42,r2);u-=g/vec2(asp,1.)/17.*k*.75;edge=smoothstep(.43,.5,e)*k;}
-      float ca=(.0004+.0036*r2)*(1.+hurt*3.+slow*2.5);vec3 col=vec3(get(u+c*ca).r,get(u).g,get(u-c*ca).b);
+      float ca=(.0004+.0036*r2)*(1.+hurt*3.+slow*2.5)*fxk;vec3 col=vec3(get(u+c*ca).r,get(u).g,get(u-c*ca).b);
       col+=texture2D(tB,u).rgb*bloom;col*=exp;
       float l=dot(col,vec3(.2126,.7152,.0722));
       if(sense>0.)col=mix(col,vec3(.30,.56,.82)*pow(l,.8)*1.05+max(col-vec3(l*1.15),0.)*1.1,sense*.82)*(1.-edge*.55);
       if(poison>0.)col=mix(col,vec3(.55,1.05,.35)*(l+.04),poison*.5);
       col=mix(vec3(l),col,mix(1.,.45,slow)*sat);col*=mix(vec3(1.),vec3(.8,.95,1.18),slow*.6);
       col*=1.-smoothstep(.16,.92,r2)*(.8+hurt*.2);col=mix(col,vec3(.62,.03,.01)*(.25+l),hurt*smoothstep(.02,.5,r2)*.9);
+      if(tun>0.)col*=1.-smoothstep(.07,.5,r2)*.85*tun;
       col=aces(col);col=mix(col*12.92,1.055*pow(col,vec3(1./2.4))-.055,step(.0031308,col));
       col+=(h1(gl_FragCoord.xy+fract(time)*91.7)-.5)*.028;
       if(wake>0.){float y=abs(c.y)*2.+c.x*c.x*.6;col*=1.-smoothstep((1.-wake)*1.25,(1.-wake)*1.25+.12,y);}
@@ -209,7 +212,7 @@ const Gfx = {
   resize(w, h) {
     this.w = w;
     this.h = h;
-    const cap = sqrt((this.mobile ? 1.0e6 : 2.6e6) / (w * h)),
+    const cap = sqrt((this.mobile ? 0.85e6 : 2.6e6) / (w * h)),
       dpr = min(window.devicePixelRatio || 1, this.mobile ? 2 : 1.5, cap) * this.q.scale,
       W = max(2, round(w * dpr)),
       H = max(2, round(h * dpr));
@@ -354,7 +357,7 @@ const Gfx = {
     const ms = (this.acc / this.nfr) * 1000;
     this.acc = this.nfr = 0;
     const q = this.q;
-    if (ms > 24) {
+    if (ms > (this.mobile ? 20 : 24)) {
       this.bad = (this.bad || 0) + 1;
       if (this.bad < 2) return;
       this.bad = 0;

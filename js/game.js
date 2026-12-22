@@ -116,9 +116,32 @@ const In = {
   eat: false,
   sense: false,
   sens: store.get('sens', 1),
+  comfy: store.get('comfy', TOUCH), // 防暈
+  fov: store.get('fov', 0),
+  full: store.get('full', TOUCH),
   drag: null,
   stick: null,
   locked: false,
+};
+// 全螢幕（iPhone 的瀏覽器不支援，會自動略過）
+const Full = {
+  ok: !!(document.fullscreenEnabled || document.webkitFullscreenEnabled),
+  get on() {
+    return !!(document.fullscreenElement || document.webkitFullscreenElement);
+  },
+  async enter() {
+    if (!this.ok || !In.full || this.on) return;
+    const e = document.documentElement;
+    try {
+      await (e.requestFullscreen ? e.requestFullscreen({ navigationUI: 'hide' }) : e.webkitRequestFullscreen());
+      if (TOUCH) await screen.orientation?.lock?.('landscape');
+    } catch {
+      /* 被瀏覽器拒絕就照原本大小玩 */
+    }
+  },
+  exit() {
+    if (this.on) (document.exitFullscreen || document.webkitExitFullscreen).call(document);
+  },
 };
 const Gm = {
   st: 'load',
@@ -314,6 +337,7 @@ const Gm = {
   },
   start(n = this.night) {
     this.night = n;
+    Full.enter();
     Snd.init();
     Snd.play('sneak');
     this.hr.visible = false;
@@ -391,6 +415,7 @@ const Gm = {
       document.body.dataset.s = 'play';
       Snd.c?.resume?.();
       In.k = {};
+      Full.enter();
       this.lock();
     }
   },
@@ -509,6 +534,11 @@ const Gm = {
       this.tip(TOUCH ? '被發現了！躲進家具底下，或按 [裝死]' : '被發現了！躲進家具底下，或按 [F] 裝死', 5);
     }
   },
+  onClimb() {
+    if (this.tut.climb) return;
+    this.tut.climb = 1;
+    if (this.tipT <= 0) this.tip('繼續往前推，就會爬上去', 2.5);
+  },
   onLost() {
     Snd.play('sneak');
     this.pop('成功躲過', 8);
@@ -623,6 +653,8 @@ const Gm = {
     U.time.value = this.time;
     U.hurt.value = max(this.fx.hurt, P.hp <= 2 && this.st === 'play' ? 0.22 + 0.1 * sin(this.time * 5) : 0);
     U.poison.value = this.fx.poison;
+    U.fxk.value = In.comfy ? 0 : 1;
+    U.tun.value = this.st === 'title' || P.tun < 0.01 ? 0 : P.tun;
     U.sense.value = this.sense < 0.01 ? 0 : this.sense;
     U.slow.value = damp(U.slow.value, this.slow > 0 && !P.dead ? 1 : 0, 10, rdt);
     this.wake = damp(this.wake || 0, 0, 1.6, rdt);
@@ -813,12 +845,16 @@ const Gm = {
         2.6,
         () =>
           K_
-            ? '左邊拖曳移動，推到底衝刺；右邊滑動看四周'
+            ? '左邊拖曳移動，拖出圈外才衝刺；右邊滑動看四周'
             : `[W][A][S][D] 移動，[Shift] 衝刺，${In.nolock ? '按住滑鼠拖曳' : '滑鼠'}看四周`,
         () => T.t > 5 && P.speed > 3,
       ],
       [0.4, () => '亮晶晶的碎屑走過去就能吃', () => this.nut >= 3],
-      [0.4, () => '往牆壁或櫃子直接跑過去，就會爬上去', () => abs(P.n.y) < 0.5 && !P.air],
+      [
+        0.4,
+        () => (In.comfy ? '對著牆壁或櫃子一直往前推，就會爬上去' : '往牆壁或櫃子直接跑過去，就會爬上去'),
+        () => abs(P.n.y) < 0.5 && !P.air,
+      ],
       [0.4, () => (K_ ? '點 [跳] 跳躍，按住就能飛' : '[空白鍵] 跳躍，按住就能飛'), () => this.stat.fly],
       [0.4, () => (K_ ? '按住 [聞] 用觸角聞出八大美食的位置' : '按住 [Q] 用觸角聞出八大美食的位置'), () => this.sense > 0.8],
       [3, () => '吃飽後回冰箱底下產卵，天亮前吃遍八大美食', () => T.t > 8],
@@ -920,7 +956,7 @@ const Gm = {
     const I = {
       x: (k.KeyD || 0) - (k.KeyA || 0) + In.jx,
       y: (k.KeyW || k.ArrowUp || 0) - (k.KeyS || k.ArrowDown || 0) + In.jy,
-      dash: !!(k.ShiftLeft || k.ShiftRight) || hypot(In.jx, In.jy) > 0.93,
+      dash: !!(k.ShiftLeft || k.ShiftRight) || In.jd,
       fly: !!k.Space || In.fly,
       eat: !!k.KeyE || In.eat,
       dx: In.dx * s + ((k.ArrowRight || 0) - (k.ArrowLeft || 0)) * dt * 2.4,
@@ -1033,7 +1069,7 @@ const Gm = {
         x = -x;
         z = -abs(z) - 1;
       }
-      const k = max(abs(x) / 0.86, abs(z) / 0.72, 1);
+      const k = max(abs(x) / (1 - (2 * clamp(W_ * 0.16, 44, 110)) / W_), abs(z) / 0.72, 1);
       x /= k;
       z /= k;
       e.style.opacity = this.sense > 0.5 ? 1 : 0.8;
@@ -1149,11 +1185,12 @@ document.addEventListener('pointerlockerror', () => {
         In.jx = x;
         In.jy = -y;
         $('joy').firstElementChild.style.transform = `translate(${x * 42}px,${y * 42}px)`;
-        $('joy').classList.toggle('max', l > 0.93);
+        In.jd = l > (In.jd ? 1.4 : 1.75);
+        $('joy').classList.toggle('max', In.jd);
       }
       if (In.drag?.id === t.identifier) {
-        In.dx += (t.clientX - In.drag.x) * 2.7;
-        In.dy += (t.clientY - In.drag.y) * 2.3;
+        In.dx += (t.clientX - In.drag.x) * 2.1;
+        In.dy += (t.clientY - In.drag.y) * 1.6;
         In.drag.x = t.clientX;
         In.drag.y = t.clientY;
       }
@@ -1164,6 +1201,8 @@ document.addEventListener('pointerlockerror', () => {
       if (In.stick?.id === t.identifier) {
         In.stick = null;
         In.jx = In.jy = 0;
+        In.jd = false;
+        $('joy').classList.remove('max');
         $('joy').style.opacity = 0;
         $('joy').firstElementChild.style.transform = '';
       }
@@ -1246,7 +1285,34 @@ $('nights').onclick = (e) => {
   const s = $('sens'),
     v = $('vol'),
     m = $('mus'),
-    q = $('qual');
+    q = $('qual'),
+    z = $('comfy'),
+    f = $('fov'),
+    fs = $('full'),
+    comfy = () => document.body.classList.toggle('comfy', In.comfy);
+  z.checked = In.comfy;
+  comfy();
+  z.onchange = () => {
+    In.comfy = z.checked;
+    store.set('comfy', In.comfy);
+    comfy();
+  };
+  f.value = In.fov;
+  f.oninput = () => {
+    In.fov = +f.value;
+    store.set('fov', In.fov);
+  };
+  fs.checked = In.full;
+  fs.parentNode.hidden = !Full.ok;
+  fs.onchange = () => {
+    In.full = fs.checked;
+    store.set('full', In.full);
+    In.full ? Full.enter() : Full.exit();
+  };
+  for (const n of ['fullscreenchange', 'webkitfullscreenchange'])
+    document.addEventListener(n, () => {
+      if (!Full.on && Gm.st === 'play' && !Gm.player.dead) Gm.pause(true);
+    });
   s.value = In.sens;
   v.value = Snd.vol = store.get('vol', 0.8);
   m.value = Snd.mvol = store.get('mus', 0.7);

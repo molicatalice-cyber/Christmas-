@@ -21,6 +21,7 @@
     <!-- 遊戲中介面 -->
     <div id="hud">
       <div id="marks"></div>
+      <div id="dot"></div>
       <div id="dir"><i></i></div>
       <section id="top">
         <strong id="clk">0:00</strong>
@@ -67,7 +68,7 @@
       <button id="pb" aria-label="暫停">
         <svg viewBox="0 0 24 24"><path d="M7 5h3v14H7zM14 5h3v14h-3z" /></svg>
       </button>
-      <div id="joy"><i></i></div>
+      <div id="joy"><i></i><span>衝刺</span></div>
       <div id="btn">
         <button id="bs">聞</button><button id="bf">裝死</button><button id="bj">跳<small>按住飛</small></button>
       </div>
@@ -125,6 +126,9 @@
       <div class="card">
         <h2>暫停</h2>
         <label for="sens">視角靈敏度<input id="sens" type="range" min=".3" max="2.5" step=".1" /></label>
+        <label for="fov">視野<input id="fov" type="range" min="-12" max="20" step="2" /></label>
+        <label for="comfy">防暈模式<input id="comfy" type="checkbox" /></label>
+        <label for="full">全螢幕<input id="full" type="checkbox" /></label>
         <label for="vol">音量<input id="vol" type="range" min="0" max="1" step=".05" /></label>
         <label for="mus">音樂<input id="mus" type="range" min="0" max="1" step=".05" /></label>
         <label for="qual"
@@ -135,7 +139,7 @@
             <option value="low">低</option>
           </select></label
         >
-        <button id="resume" class="b1">繼續</button><button id="quit" class="b2">回標題</button>
+        <div class="row"><button id="resume" class="b1">繼續</button><button id="quit" class="b2">回標題</button></div>
       </div>
     </div>
 

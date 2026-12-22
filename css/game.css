@@ -345,6 +345,23 @@ h2 {
 .wing .m i {
   background: var(--gold);
 }
+/* 畫面中央的定點，眼睛有東西可以盯著比較不暈 */
+#dot {
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  width: 6px;
+  height: 6px;
+  margin: -3px;
+  border-radius: 50%;
+  background: var(--white);
+  box-shadow: 0 0 0 1.5px rgb(0 0 0/0.35);
+  opacity: 0.6;
+  display: none;
+}
+.comfy #dot {
+  display: block;
+}
 #dir {
   position: absolute;
   left: 50%;
@@ -614,6 +631,10 @@ kbd {
   width: 100%;
   height: 32px;
 }
+.card input[type='checkbox'] {
+  width: 26px;
+  height: 26px;
+}
 .card select {
   height: 44px;
   border-radius: 10px;
@@ -622,8 +643,8 @@ kbd {
   padding: 0 10px;
   color: var(--ink);
 }
-#pause .b1 {
-  margin: 18px 8px 6px 0;
+#pause .row {
+  margin: 16px 0 6px;
 }
 #over {
   background: rgb(4 8 22/0.42);
@@ -749,8 +770,30 @@ kbd {
     border-radius: 50%;
     background: rgb(255 255 255/0.8);
   }
-  #joy.max {
+  #joy::before {
+    content: '';
+    position: absolute;
+    inset: -36px;
+    border-radius: 50%;
+    border: 2px dashed rgb(255 255 255/0.3);
+  }
+  #joy span {
+    position: absolute;
+    left: 0;
+    right: 0;
+    top: -28px;
+    text-align: center;
+    font-size: 14px;
+    font-weight: 700;
+    opacity: 0.75;
+  }
+  #joy.max,
+  #joy.max::before {
     border-color: var(--gold);
+  }
+  #joy.max span {
+    color: var(--gold);
+    opacity: 1;
   }
   #eat small::before {
     content: '停下來就會開始吃';
@@ -867,17 +910,26 @@ kbd {
     display: none;
   }
   #pause .card {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    align-items: center;
+    gap: 0 28px;
     padding: 26px 24px 12px;
-    width: min(600px, 100%);
+    width: min(680px, 100%);
+  }
+  #pause .row {
+    order: -1;
+    margin: 0;
+    justify-content: flex-end;
+  }
+  #pause .card h2 {
+    order: -2;
   }
   #pause .card h2 {
     font-size: 28px;
   }
   .card label {
     min-height: 40px;
-  }
-  #pause .b1 {
-    margin-top: 8px;
   }
   .card .b1,
   .card .b2 {
@@ -888,12 +940,39 @@ kbd {
   #ban {
     top: 24%;
   }
+  #pops {
+    top: 23%;
+    gap: 0;
+  }
+  .pop {
+    font-size: 17px;
+  }
+  .pop.gold,
+  .pop.food {
+    font-size: 21px;
+  }
+  .pop:nth-child(n + 3) {
+    display: none;
+  }
   #tip {
     bottom: var(--b);
     max-width: 44vw;
   }
   #say {
     bottom: 30%;
+  }
+}
+@media (max-height: 330px) {
+  #ban h2 {
+    font-size: 42px;
+  }
+  #ban p {
+    font-size: 16px;
+    margin-top: 2px;
+  }
+  #tip {
+    font-size: 14px;
+    padding: 6px 14px;
   }
 }
 @media (prefers-reduced-motion: reduce) {

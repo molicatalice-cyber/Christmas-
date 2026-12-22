@@ -1,7 +1,8 @@
 'use strict';
 /* 玩家：在距離場表面爬行、跳躍、飛行、裝死 */
 const HOVER = 0.16,
-  EYE = 0.15;
+  EYE = 0.15,
+  EDGE = 0.85; // 法線偏離超過約 30 度就算換了一面
 class Player {
   constructor() {
     this.pos = v3();
@@ -13,6 +14,9 @@ class Player {
     this.near = [];
     this.eye = v3();
     this.look = v3();
+    this.cn = v3(0, 1, 0);
+    this.eo = v3();
+    this.lp = v3();
     // 第一人稱的身體：前腳、中腳、觸角、口器
     const vm = (this.vm = new THREE.Group());
     Gfx.scene.add(vm);
@@ -92,6 +96,10 @@ class Player {
     this.dash = 0;
     this.roll = 0;
     this.on = null;
+    this.cn.copy(this.n);
+    this.eo.set(0, 0, 0);
+    this.lp.copy(this.pos);
+    this.ct = this.fol = this.tun = this.pu = this.cm = this.tg = 0;
     this.basis(this.q);
     this.yv = this.pv = 0;
     this.skt = 0;
@@ -175,7 +183,7 @@ class Player {
       a = new THREE.Quaternion().setFromAxisAngle(this.n, yaw);
     if (!this.fake) {
       this.f.applyQuaternion(a).normalize();
-      this.q.premultiply(a);
+      this.q.premultiply(a.setFromAxisAngle(this.cn, yaw));
       this.pitch = clamp(this.pitch - I.dy, -1.35, 1.35);
     }
     this.yv = damp(this.yv, clamp((yaw / max(dt, 0.004)) * 0.25, -3, 3), 9, dt);
@@ -191,7 +199,7 @@ class Player {
       this.cam(dt);
       return;
     }
-    const sp = this.fake ? 0 : I.dash ? 16.5 : 8.2,
+    const sp = this.fake ? 0 : I.dash ? (In.comfy ? 13.5 : 16.5) : In.comfy ? 7.2 : 8.2,
       L = hypot(I.x, I.y) || 1,
       m = min(1, L) / L;
     this.dash = damp(this.dash, I.dash && hypot(I.x, I.y) > 0.3 && !this.air ? 1 : 0, 7, dt);
@@ -228,18 +236,53 @@ class Player {
       N = max(1, ceil(D / 0.07)),
       n = v3(),
       p = this.pos,
-      p0 = p.clone();
+      p0 = p.clone(),
+      q0 = v3(),
+      go = (w) => {
+        p.add(w);
+        for (let k = 0; k < 3; k++) {
+          const d = Sdf.d(l, p.x, p.y, p.z);
+          if (abs(d - HOVER) < 0.002) break;
+          Sdf.grad(l, p.x, p.y, p.z, n);
+          p.addScaledVector(n, clamp(HOVER - d, -0.25, 0.25));
+        }
+        Sdf.grad(l, p.x, p.y, p.z, n);
+      };
+    let push = 0;
     for (let i = 0; i < N; i++) {
       const w = this.world().multiplyScalar(dt / N);
-      p.add(w);
-      for (let k = 0; k < 3; k++) {
-        const d = Sdf.d(l, p.x, p.y, p.z);
-        if (abs(d - HOVER) < 0.002) break;
-        Sdf.grad(l, p.x, p.y, p.z, n);
-        p.addScaledVector(n, clamp(HOVER - d, -0.25, 0.25));
+      q0.copy(p);
+      go(w);
+      if (In.comfy && this.cm <= 0 && n.dot(this.cn) < EDGE && D > 0 && !this.low(l, q0, w, n)) {
+        // 防暈：碰到牆或邊緣先沿著滑，持續往前推才換面
+        const b = v3().copy(n).addScaledVector(this.cn, -n.dot(this.cn)).normalize(),
+          k = w.dot(b),
+          L = w.length();
+        p.copy(q0);
+        const s = v3().crossVectors(this.cn, b),
+          pole = k < 0 && this.pole(l, q0, b, s);
+        // 桌腳椅腳這種細柱子直接繞過去
+        if (pole) go(w.copy(s).multiplyScalar((w.dot(s) < 0 ? -1 : 1) * L));
+        else go(w.addScaledVector(b, -k));
+        if (n.dot(this.cn) < EDGE) {
+          p.copy(q0);
+          Sdf.grad(l, p.x, p.y, p.z, n);
+        }
+        if ((!pole && abs(k) > 0.8 * L) || p.distanceTo(q0) < 0.4 * L) push = 1;
       }
-      Sdf.grad(l, p.x, p.y, p.z, n);
       this.turn(n);
+    }
+    this.pu = push ? this.pu + dt : max(0, this.pu - dt * 3);
+    if (this.pu > 0.12) Gm.onClimb();
+    if (this.pu > 0.35) {
+      this.pu = this.tg = 0;
+      this.cm = 0.25;
+    }
+    // 轉到新的一面後馬上收回許可，不然會在細木條上連翻好幾圈
+    if (this.cm > 0) {
+      const a = this.n.dot(this.cn);
+      if (a < 0.9) this.tg = 1;
+      this.cm = !this.tg ? this.cm - dt : a < 0.97 ? 0.06 : min(this.cm, 0.06) - dt;
     }
     const d = Sdf.d(l, p.x, p.y, p.z);
     if (d > HOVER + 0.4) {
@@ -256,6 +299,32 @@ class Player {
       this.skt = 0.55;
       Snd.skit();
     }
+  }
+  // 前面只是小東西或小台階嗎？是的話直接跨過去
+  low(l, p, w, n) {
+    const c = this.cn,
+      d = v3().copy(w).addScaledVector(c, -w.dot(c)).normalize(),
+      q = v3();
+    if (d.dot(n) < 0) {
+      for (const k of [0.1, 0.3, 0.5]) {
+        q.copy(p).addScaledVector(d, k).addScaledVector(c, 0.7);
+        if (Sdf.hard(l, q.x, q.y, q.z) < 0.08) return false;
+      }
+      return true;
+    }
+    q.copy(p).addScaledVector(d, 0.65).addScaledVector(c, -0.5);
+    return Sdf.d(l, q.x, q.y, q.z) < 0.3;
+  }
+  pole(l, p, b, s) {
+    const q = v3();
+    for (const i of [-1, 1]) {
+      q.copy(p)
+        .addScaledVector(b, -0.3)
+        .addScaledVector(s, 0.8 * i)
+        .addScaledVector(this.cn, 0.15);
+      if (Sdf.hard(l, q.x, q.y, q.z) < 0.2) return false;
+    }
+    return true;
   }
   airStep(dt, I) {
     this.airT += dt;
@@ -295,6 +364,7 @@ class Player {
         const into = this.f.dot(n);
         this.air = false;
         this.flying = false;
+        this.fol = 0.2;
         if (abs(n.y) < 0.6 && into < -0.35) {
           this.f.set(0, 1, 0).addScaledVector(n, -n.y).normalize();
           this.n.copy(n);
@@ -319,19 +389,57 @@ class Player {
     if (this.f.lengthSq() < 1e-4) this.f.set(0, 1, 0).addScaledVector(n, -n.y);
     this.f.normalize();
   }
+  // 鏡頭的上方：小起伏一律當平地，確定換了一面才跟著轉，不然爬過每顆積木都會晃
+  upright(dt) {
+    const n = this.n,
+      t = v3().copy(n),
+      m = max(abs(n.x), abs(n.y), abs(n.z));
+    if (m > 0.86) t.set(...[n.x, n.y, n.z].map((v) => (abs(v) === m ? sign(v) : 0))).normalize();
+    if (this.air) {
+      this.ct = 0;
+      this.cn.copy(n);
+      return;
+    }
+    const d = this.cn.angleTo(t);
+    this.ct = d > 0.12 ? this.ct + dt : 0;
+    if (this.ct > (In.comfy && this.cm <= 0 ? 0.13 : 0.06)) this.fol = 0.2;
+    if (this.fol > 0) {
+      this.fol = d > 0.01 ? 0.2 : this.fol - dt;
+      this.cn.copy(t);
+      this.ct = 0;
+    }
+  }
   cam(dt) {
+    this.upright(dt);
     const c = Gfx.cam,
       T = Gm.time,
-      tq = this.basis(new THREE.Quaternion()),
+      cz = In.comfy,
+      ff = this.f.clone().applyQuaternion(new THREE.Quaternion().setFromUnitVectors(this.n, this.cn)),
+      tq = new THREE.Quaternion().setFromRotationMatrix(
+        new THREE.Matrix4().makeBasis(v3().crossVectors(ff, this.cn).normalize(), this.cn, ff.clone().negate()),
+      ),
       an = this.q.angleTo(tq);
-    this.q.slerp(tq, 1 - exp(-(this.air ? 6 : 10 + min(an, 1) * 4) * dt));
+    // 防暈時限制轉速，讓換面是一次穩穩的轉動
+    if (an > 1e-5) {
+      const st = an * (1 - exp(-(this.air ? 6 : 10 + min(an, 1) * 4) * dt));
+      this.q.slerp(tq, min(st, cz ? 5.5 * dt : 9) / an);
+    }
     if (dt === 0) this.q.copy(tq);
     const up = v3(0, 1, 0).applyQuaternion(this.q),
       s = this.lv.length(),
+      sk = cz ? 0 : 1,
       b = this.air ? 0 : clamp(s / 16, 0, 1),
       fk = this.fk;
     const ey = EYE * (1 - fk * 0.6) * (this.squash ? max(0.08, 1 - this.deadT * 9) : 1);
-    this.eye.copy(this.pos).addScaledVector(up, ey + sin(this.ph * TAU * 2) * 0.011 * b);
+    // 高低落差慢慢吸收，像避震器
+    const dp = v3().subVectors(this.pos, this.lp);
+    this.lp.copy(this.pos);
+    if (!this.air && dp.length() < 1) this.eo.addScaledVector(up, -dp.dot(up));
+    this.eo.multiplyScalar(exp(-9 * dt)).clampLength(0, 0.22);
+    this.eye
+      .copy(this.pos)
+      .addScaledVector(up, ey + sin(this.ph * TAU * 2) * 0.005 * b * sk)
+      .add(this.eo);
     // 低矮縫隙裡壓低頭
     const l = Sdf.near(this.eye.x, this.eye.y, this.eye.z, 0.6),
       d = Sdf.hard(l, this.eye.x, this.eye.y, this.eye.z);
@@ -341,16 +449,14 @@ class Player {
     }
     this.vm.position.copy(this.eye);
     this.vm.quaternion.copy(this.q);
-    const sh = Gm.shk,
+    const sh = Gm.shk * sk,
       z = new THREE.Quaternion().setFromEuler(
         new THREE.Euler(
           this.pitch * (1 - fk * 0.7) + sh * sin(T * 71) * 0.035 + (this.squash ? 0.5 * min(1, this.deadT * 4) : 0),
           sh * sin(T * 57) * 0.03,
-          fk * PI * 0.93 +
-            this.lv.x * -0.0035 +
-            sin(this.ph * TAU) * 0.007 * b +
-            sh * sin(T * 63) * 0.04 +
-            sin(T * 1.2) * fk * 0.05,
+          fk * (cz ? 0.16 : PI * 0.93) +
+            sk * (this.lv.x * -0.0035 + sin(this.ph * TAU) * 0.004 * b + sin(T * 1.2) * fk * 0.05) +
+            sh * sin(T * 63) * 0.04,
           'YXZ',
         ),
       );
@@ -358,9 +464,19 @@ class Player {
     c.quaternion.copy(this.q).multiply(z);
     c.updateMatrixWorld();
     this.look.set(0, 0, -1).applyQuaternion(c.quaternion);
-    let fv = 84 + this.dash * 9 + (this.flying ? 11 : 0) - (Gm.slow > 0 ? 9 : 0);
-    const asp = c.aspect;
-    if (asp < 1) fv = min(104, (2 * atan(tan_(66 / 2) / asp) * 180) / PI + (fv - 84) * 0.6);
+    // 視野：手機螢幕小，太廣的視角會把邊緣拉得很誇張，是頭暈的主因
+    const asp = c.aspect,
+      wide = (h) => (2 * atan(tan_(h / 2) / asp) * 180) / PI,
+      kick = sk * (this.dash * 9 + (this.flying ? 11 : 0) - (Gm.slow > 0 ? 9 : 0));
+    let fv = cz ? clamp(wide(96), 62, 72) + In.fov : 84 + kick + In.fov;
+    if (asp < 1) fv = cz ? min(88, wide(60)) + In.fov : min(104, wide(66) + (kick + In.fov) * 0.6);
+    // 快速移動和換面時把畫面邊緣壓暗
+    this.tun = damp(
+      this.tun,
+      cz && !this.dead ? clamp(an * 1.6 - 0.2, max(this.dash * 0.55, this.flying ? 0.6 : 0), 1) : 0,
+      7,
+      dt,
+    );
     this.fov = damp(this.fov, fv, 6, dt || 1);
     if (abs(c.fov - this.fov) > 0.02) {
       c.fov = this.fov;
