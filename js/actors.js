@@ -1330,18 +1330,25 @@ class Human {
 }
 
 /* ============================ 貓 ============================ */
+const CatNav = Object.create(Nav); // 貓比屋主矮，可以走桌子底下
 class Cat {
   constructor() {
-    this.p = v3(-27.4, 0, 3.2);
-    const g = (this.g = new THREE.Group());
-    g.position.copy(this.p);
-    g.rotation.y = PI / 2 - 0.05;
-    Gfx.scene.add(g);
-    const mk = (fn, par = g) => {
+    this.home = v3(-27.4, 0, 3.2);
+    this.yaw0 = PI / 2 - 0.05;
+    this.p = this.home.clone();
+    const g = (this.g = new THREE.Group()),
+      T = (this.T = new THREE.Group()),
+      bed = new THREE.Group();
+    bed.position.copy(this.home);
+    bed.rotation.y = this.yaw0;
+    g.add(T);
+    Gfx.scene.add(g, bed);
+    const lite = { cast: !Gfx.mobile }, // 手機上小零件不投影，省繪圖量
+      mk = (fn, par = T, opt) => {
         const k = new Kit(),
           o = new THREE.Group();
         fn(k);
-        k.build(o);
+        k.build(o, opt);
         par.add(o);
         return o;
       },
@@ -1350,9 +1357,10 @@ class Cat {
     mk((k) => {
       k.add('cloth', Geo.torus(3.1, 0.75, 14, 44), { p: [0, 0.6, 0], r: [PI / 2, 0, 0], s: [1, 1.12, 1], c: '#6c7f94' });
       k.add('cloth', Geo.cyl(3.1, 3.1, 0.4, 36), { s: [1, 1, 1.12], c: '#e4dac6' });
-    });
+    }, bed);
     Sdf.cyl(this.p.x, 0.6, this.p.z, 3.7, 1.2, { r: 0.5 });
-    Sdf.box(this.p.x, 2.2, this.p.z, 4.6, 2.6, 3.4, { r: 1.1 });
+    // 睡著時身體是可以爬的；起來走動就關掉
+    this.pr = Sdf.box(this.p.x, 2.2, this.p.z, 4.6, 2.6, 3.4, { r: 1.1, tag: 'cat' });
     this.body = mk((k) => {
       k.add('tabby', Geo.sph(1.95, 34, 24), { p: [0, 1.75, -0.55], s: [0.95, 0.82, 1.32], c: o });
       k.add('tabby', Geo.sph(1.45, 28, 20), { p: [0, 1.85, 1.1], s: [1, 0.95, 1], c: o });
@@ -1360,6 +1368,9 @@ class Cat {
       for (const s of [-1, 1]) {
         k.add('tabby', Geo.sph(1, 20, 14), { p: [s * 1.25, 1.1, -1.3], s: [0.7, 0.9, 1.25], c: o });
       }
+      // 紅項圈和鈴鐺
+      k.add('cloth', Geo.torus(1.13, 0.13, 10, 36), { p: [0, 2.35, 1.72], r: [PI / 2 + 0.75, 0, 0], c: '#c01f2b' });
+      k.add('chrome', Geo.sph(0.27, 16, 12), { p: [0, 1.62, 2.66], c: '#ffc13d' });
     });
     this.tail = mk((k) =>
       k.add(
@@ -1379,6 +1390,15 @@ class Cat {
         { c: o },
       ),
     );
+    // 站起來時的尾巴：一節一節可以甩
+    this.tl = [];
+    let par = T;
+    for (let i = 0; i < 7; i++) {
+      const s = mk((k) => k.add('tabby', Geo.limb(0.37 - i * 0.025, 0.345 - i * 0.025, 0.66, 14), { c: o }), par, lite);
+      s.position.set(0, i ? -0.66 : 2.1, i ? 0 : -2.75);
+      this.tl.push(s);
+      par = s;
+    }
     this.head = mk((k) => {
       k.add('tabby', Geo.sph(1.35, 34, 24), { s: [1.08, 0.92, 0.96], c: o });
       for (const s of [-1, 1]) {
@@ -1405,7 +1425,6 @@ class Cat {
       k.add('matte', Geo.sph(0.26, 14, 10), { p: [0, -0.58, 1.05], c: w });
       k.add('gloss', Geo.sph(0.16, 14, 10), { p: [0, -0.08, 1.34], s: [1.25, 0.8, 0.7], c: '#d9776f' });
     });
-    this.head.position.set(0, 3.1, 2);
     this.eyeM = new THREE.MeshBasicMaterial({ color: new THREE.Color(1.6, 2.6, 0.5) });
     this.lid = Gfx.mat({ color: '#c77d33', vertexColors: false, roughness: 0.85 });
     this.eyes = [-1, 1].map((s) => {
@@ -1424,135 +1443,479 @@ class Cat {
       this.head.add(e);
       return e;
     });
+    // 揮拍用的前腳
     this.paw = mk((k) => {
       k.add('tabby', Geo.limb(0.55, 0.62, 1, 18), { c: o });
       k.add('matte', Geo.sph(0.72, 22, 16), { p: [0, -1, 0.12], s: [1, 0.62, 1.18], c: w });
       for (let i = 0; i < 3; i++)
         k.add('gloss', new THREE.ConeGeometry(0.05, 0.32, 6), { p: [-0.35 + i * 0.35, -1.15, 0.9], r: [1.9, 0, 0], c: '#fff' });
     }, Gfx.scene);
+    this.arm = mk((k) => k.add('tabby', Geo.limb(0.62, 0.55, 1, 16), { c: o }), Gfx.scene);
     this.paw2 = mk((k) => k.add('matte', Geo.sph(0.62, 20, 14), { p: [0, 0.5, 0], s: [1, 0.75, 1.4], c: w }));
     this.paw2.position.set(-0.75, 0.3, 2.9);
+    // 走路的四條腿，順序：左前、右前、左後、右後
+    this.legs = [
+      [-0.85, 1.25, 1.5, 0.25, 0],
+      [0.85, 1.25, 1.5, 0.75, 0.12],
+      [-1.05, 1.05, -1.6, 0, 0.5],
+      [1.05, 1.05, -1.6, 0.5, 0.62],
+    ].map(([x, y, z, a, b], i) => ({
+      hip: v3(x, y, z),
+      a,
+      b,
+      hind: i > 1,
+      f: v3(),
+      U: mk((k) => k.add('tabby', Geo.limb(i > 1 ? 0.62 : 0.52, 0.42, 1.32, 16), { c: o }), Gfx.scene),
+      L: mk((k) => k.add('tabby', Geo.limb(0.42, 0.36, 1.32, 14), { c: o }), Gfx.scene, lite),
+      P: mk((k) => k.add('matte', Geo.sph(0.5, 18, 12), { s: [1, 0.64, 1.3], c: w }), Gfx.scene, lite),
+    }));
     this.reset();
   }
   reset() {
-    this.al = 0;
-    this.open = 0;
-    this.st = 'sleep';
+    Object.assign(this, {
+      al: 0,
+      open: 0,
+      st: 'sleep',
+      t: 0,
+      atk: null,
+      mad: 0,
+      det: 0,
+      lost: 0,
+      hits: 0,
+      rest: 0,
+      nap: null,
+      out: 0,
+      sp: 0,
+      ph: 0,
+      lift: 0,
+      pit: 0,
+      air: 0,
+      path: [],
+      rp: 0,
+      low: false,
+      vis: false,
+      yaw: this.yaw0,
+      hop: null,
+      solid: 0,
+      rec: 0,
+    });
+    this.p.copy(this.home);
+    this.lk = v3();
+    this.pr.off = false;
+  }
+  get up() {
+    return this.st !== 'sleep' && this.st !== 'awake';
+  }
+  get hunting() {
+    return ['chase', 'crouch', 'pounce', 'recover', 'swipe_', 'watch'].includes(this.st);
+  }
+  set(s) {
+    this.st = s;
     this.t = 0;
-    this.atk = null;
-    this.mad = 0;
+    if (s === 'idle') this.wait = rr(1.2, 2.6);
+  }
+  goto(x, z) {
+    this.path = CatNav.path(this.p.x, this.p.z, x, z);
+    return this.path.length;
+  }
+  // 沿路徑走，走完回傳 true
+  walk(dt, sp, stop = 0.6) {
+    if (!this.path.length) {
+      this.sp = damp(this.sp, 0, 10, dt);
+      return true;
+    }
+    const p = this.p,
+      [tx, tz] = this.path[0],
+      L = hypot(tx - p.x, tz - p.z);
+    if (L < (this.path.length > 1 ? 1 : stop)) {
+      this.path.shift();
+      return !this.path.length;
+    }
+    const e = this.face(dt, tx, tz, 3.5 + sp * 0.35);
+    this.sp = damp(this.sp, sp * clamp(1.15 - abs(e) * 0.8, 0.12, 1), 8, dt);
+    const D = this.sp * dt;
+    let x = p.x + sin(this.yaw) * D,
+      z = p.z + cos(this.yaw) * D;
+    const c = CatNav.cell(x, z);
+    if (CatNav.g[c[0] + c[1] * CatNav.X]) {
+      x = p.x + ((tx - p.x) / L) * D;
+      z = p.z + ((tz - p.z) / L) * D;
+    }
+    p.x = x;
+    p.z = z;
+    return false;
+  }
+  face(dt, x, z, w = 6) {
+    const e = wrapPi(atan2(x - this.p.x, z - this.p.z) - this.yaw);
+    this.yaw += clamp(e, -w * dt, w * dt);
+    return e;
+  }
+  leap(x, z, T, h, next) {
+    this.hop = { a: this.p.clone(), b: v3(x, 0, z), T, h, next };
+    this.set('hopping');
+  }
+  // 挑一個地方逛：多半往蟑螂附近晃
+  roam(G, far) {
+    const P = G.player.pos;
+    for (let i = 0; i < 12; i++) {
+      const a = R() * TAU,
+        r = rr(3, 13),
+        n = !far && R() < 0.6,
+        c = CatNav.free(...(n ? [P.x + sin(a) * r, P.z + cos(a) * r] : [rr(-24, 28), rr(-14, 19)])),
+        x = c[0] - 32.5,
+        z = c[1] - 22.5;
+      if (far && hypot(x - far.x, z - far.z) < 14) continue;
+      if (hypot(x - this.p.x, z - this.p.z) > 5 && this.goto(x, z)) return;
+    }
+  }
+  // 貓看的是會動的東西
+  see(dt, G) {
+    const P = G.player,
+      D = G.diff,
+      mv = P.fake || P.stuck > 0 ? 0 : P.air ? 1.3 : P.speed > 12 ? 1.4 : P.speed > 1 ? 0.75 : 0,
+      d = hypot(P.pos.x - this.p.x, P.pos.z - this.p.z);
+    this.d = d;
+    this.mv = mv;
+    if ((this.vk = (this.vk || 0) - dt) < 0) {
+      this.vk = 0.12;
+      const e = this.head.getWorldPosition(v3()),
+        a = abs(wrapPi(atan2(P.pos.x - this.p.x, P.pos.z - this.p.z) - this.yaw - this.hy)),
+        t = P.pos.clone().addScaledVector(P.n, 0.25);
+      this.vis = d < D.csee * 1.3 && a < (this.hunting ? 2 : 1.15) && Sdf.sees(e, t, 0.7);
+      this.low = P.pos.y < 3 && !P.air && Sdf.ray(t, v3(0, 1, 0), 3.4) < 3.3;
+      this.safe = hypot(P.pos.x - W.nest.x, P.pos.z - W.nest.z) < 3.3 && P.pos.y < 1.4;
+    }
+    const hear = (mv > 1 && d < 9) || (this.hunting && mv > 0 && d < 6.5);
+    if (this.vis || hear) this.lk.copy(P.pos);
+    if (this.hunting) {
+      const seen = (this.vis || hear) && mv > 0 && !this.safe;
+      this.lost = seen ? max(0, this.lost - dt * 2) : this.lost + dt * (this.safe ? 2 : P.fake ? 1.4 : this.vis ? 0.7 : 1);
+    } else {
+      const g = this.rest > 0 || this.safe ? 0 : (this.vis ? mv * sstep(D.csee, 4, d) * 2 : 0) + (hear ? 0.5 : 0);
+      this.det = clamp(this.det + dt * (g > 0.05 ? g : -0.35), 0, 1);
+    }
+  }
+  spot(G) {
+    this.det = 1;
+    this.lost = this.hits = this.rp = this.mws = 0;
+    this.path = [];
+    this.set('chase');
+    Snd.meow();
+    G.onCat();
+  }
+  lose(G, why) {
+    this.det = 0;
+    this.rest = G.diff.crest * (why === 'tired' ? 1 : 0.4);
+    this.path = [];
+    this.set('idle');
+    G.offCat(why);
   }
   update(dt, G) {
     const P = G.player,
-      t = G.time;
+      D = G.diff,
+      t = G.time,
+      live = G.on && !P.dead,
+      H = G.human;
     this.t += dt;
-    const mouth = v3(this.p.x + 3, 0, this.p.z),
-      d = P.pos.distanceTo(mouth),
-      mv = P.air ? 1.4 : P.speed > 12 ? 1.5 : P.speed > 1 ? 0.55 : 0;
-    if (d < 12 && !P.dead && G.on) {
-      this.al += dt * (mv * sstep(12, 3, d) * 1.15 * G.diff.cat - 0.16);
-    } else this.al -= dt * 0.25;
+    this.rest -= dt;
+    this.nap ??= D.cnap;
+    if (this.st === 'sleep' || this.st === 'awake') this.bed(dt, G, live);
+    else {
+      this.see(dt, G);
+      this.out += dt;
+      const calm = !(H.active && G.night === 0); // 第一晚屋主在場時，貓只看戲
+      if (!live && this.hunting && !this.atk && this.st !== 'pounce') this.set('idle');
+      // 掃地機器人是天敵
+      const B = G.robot;
+      if (
+        B.st === 'run' &&
+        hypot(B.p.x - this.p.x, B.p.z - this.p.z) < 5.2 &&
+        !this.atk &&
+        ['prowl', 'idle', 'chase', 'watch', 'back'].includes(this.st)
+      ) {
+        const h = this.hunting;
+        this.det = 0;
+        this.rest = 5;
+        Snd.hiss();
+        this.roam(G, B.p);
+        this.set('flee');
+        if (h) {
+          G.offCat('');
+          G.pop('機器人把貓嚇跑了', 15, 'gold');
+        }
+      }
+      // 別擋屋主的路
+      if (H.active && hypot(H.p.x - this.p.x, H.p.z - this.p.z) < 4.5 && ['prowl', 'idle', 'back'].includes(this.st)) {
+        this.roam(G, H.p);
+        this.set('flee');
+      }
+      if (live && calm && this.det >= 1 && (this.st === 'prowl' || this.st === 'idle' || this.st === 'back')) this.spot(G);
+      if (this.hunting && !this.atk && live && this.lost > D.cgiv && this.st !== 'pounce') this.lose(G, P.fake ? 'fake' : 'lost');
+      this[this.st](dt, G, live);
+    }
+    this.pose(dt, G, t);
+  }
+  /* ---- 在床上 ---- */
+  bed(dt, G, live) {
+    const P = G.player,
+      D = G.diff,
+      d = P.pos.distanceTo(v3(this.p.x + 3, 0, this.p.z)),
+      mv = P.fake ? 0 : P.air ? 1.4 : P.speed > 12 ? 1.5 : P.speed > 1 ? 0.55 : 0;
+    if (d < 12 && live) this.al += dt * (mv * sstep(12, 3, d) * 1.15 * D.cat - 0.16);
+    else this.al -= dt * 0.25;
     this.al = clamp(this.al, 0, 1.2);
+    if (this.atk) return this.swipe(dt, G);
     if (this.st === 'sleep') {
       if (this.al >= 1) {
-        this.st = 'awake';
-        this.t = 0;
+        this.set('awake');
         this.grace = 0.55;
         Snd.meow();
         G.tip('貓醒了！停下來別動！', 2.4);
-        G.catWake();
+      } else if (live && (this.nap -= dt) < 0 && !G.human.active) {
+        this.rise(false);
+        if (!G.tut.cat) {
+          G.tut.cat = 1;
+          G.tip('貓起床散步了。聽到鈴鐺聲就小心', 4);
+        }
+      } else if (G.on && R() < dt * 0.35 && d < 25) Snd.purr(d);
+      return;
+    }
+    this.grace -= dt;
+    if (mv > 0 && d < 9.5 && this.grace < 0 && live) {
+      this.mad += dt;
+      if (this.mad > 0.12) {
+        this.mad = 0;
+        if (d < 4.5) {
+          this.atk = { t: 0, g: P.pos.clone(), reach: 5.5 };
+          Snd.hiss();
+        } else this.rise(true);
       }
-    } else if (this.st === 'awake') {
-      this.grace -= dt;
-      if (this.atk) this.swipe(dt, G);
-      else {
-        if (mv > 0 && d < 9.5 && this.grace < 0 && !P.dead) {
-          this.mad += dt;
-          if (this.mad > 0.12) {
-            this.atk = { t: 0, g: P.pos.clone() };
-            this.mad = 0;
-            Snd.hiss();
-            G.danger();
-          }
-        } else this.mad = 0;
-        if (this.t > 3.2 && (mv === 0 || d > 11)) {
-          this.st = 'sleep';
-          this.al = d > 11 ? 0 : 0.35;
-          G.catSleep(d < 9);
+    } else this.mad = 0;
+    if (this.st === 'awake' && this.t > 3.2 && (mv === 0 || d > 11)) {
+      this.set('sleep');
+      this.al = d > 11 ? 0 : 0.35;
+      G.catSleep(d < 9);
+    }
+  }
+  rise(mad) {
+    this.pr.off = true;
+    this.out = 0;
+    this.det = mad ? 1 : 0;
+    this.set('stretch');
+    if (mad) this.t = 0.5;
+  }
+  stretch(dt) {
+    if (this.t < 1.1) return;
+    const [i, j] = CatNav.free(this.home.x + 5.2, this.home.z);
+    this.leap(i - 32.5, j - 22.5, 0.5, 1.6, 'idle');
+  }
+  arc(k) {
+    const h = this.hop;
+    this.p.lerpVectors(h.a, h.b, k);
+    this.air = sin(k * PI) * h.h;
+  }
+  hopping() {
+    const k = min(1, this.t / this.hop.T);
+    this.arc(k);
+    if (k < 1) return;
+    this.air = 0;
+    this.set(this.hop.next);
+  }
+  /* ---- 走動 ---- */
+  idle(dt, G) {
+    this.sp = damp(this.sp, 0, 8, dt);
+    if (this.t < this.wait || this.det > 0.3) return;
+    if (this.out > G.diff.cprowl) return this.goHome();
+    this.roam(G);
+    this.set('prowl');
+  }
+  prowl(dt, G) {
+    if (this.walk(dt, G.diff.cwalk * (this.det > 0.3 ? 0.45 : 1))) this.set('idle');
+    if (this.t > 14) this.set('idle');
+    if (this.out > G.diff.cprowl && this.det < 0.3) this.goHome();
+  }
+  goHome() {
+    this.goto(this.home.x + 5.2, this.home.z);
+    this.set('back');
+  }
+  back(dt, G) {
+    if (!this.walk(dt, G.diff.cwalk * 1.2)) return;
+    if (this.t > 1 && abs(this.face(dt, this.home.x, this.home.z)) < 0.2) this.leap(this.home.x, this.home.z, 0.55, 2, 'curl');
+  }
+  curl(dt, G) {
+    // 轉一圈再躺下
+    const e = wrapPi(this.yaw0 - this.yaw);
+    this.yaw += clamp(e, -5 * dt, 5 * dt);
+    if (this.t > 0.9 && abs(e) < 0.02) {
+      this.yaw = this.yaw0;
+      this.p.copy(this.home);
+      this.set('sleep');
+      this.nap = G.diff.cnap * 0.6;
+      this.al = 0;
+      this.solid = 1;
+    }
+  }
+  flee(dt, G) {
+    if (this.walk(dt, G.diff.crun) || this.t > 4) this.set('idle');
+  }
+  /* ---- 狩獵 ---- */
+  chase(dt, G) {
+    const P = G.player,
+      D = G.diff,
+      y = P.pos.y,
+      d = this.d,
+      tx = this.lk.x,
+      tz = this.lk.z,
+      a = abs(wrapPi(atan2(tx - this.p.x, tz - this.p.z) - this.yaw));
+    if (!P.air && !this.safe && this.lost < 0.6) {
+      const c = CatNav.free(P.pos.x, P.pos.z),
+        open = hypot(c[0] - 32.5 - P.pos.x, c[1] - 22.5 - P.pos.z) < 1.6;
+      if (y < 2.2 && !this.low && open && d > 3.4 && d < 8.2 && this.vis) {
+        if (a < 0.3 && CatNav.clear([this.p.x, this.p.z], [c[0] - 32.5, c[1] - 22.5])) return this.prep(G, 'pounce');
+      } else if (y < 9.2) {
+        // 伸手撈得到嗎
+        const s = clamp(y - 1, 1.4, 5.4),
+          r = hypot(d - 1.6, y - s);
+        if (r < 4.2 && d < 5.6) {
+          if (a < 0.4) return this.prep(G, 'swipe');
+          this.sp = damp(this.sp, 0, 10, dt);
+          this.face(dt, tx, tz, 7);
+          return;
         }
       }
     }
-    this.open = damp(this.open, this.st === 'awake' ? 1 : this.al > 0.55 ? 0.22 : 0, 9, dt);
-    const br = sin(t * 1.5);
-    this.body.scale.set(1 + br * 0.012, 1 + br * 0.022, 1);
-    this.tail.rotation.y = sin(t * 0.8) * 0.05 + (this.st === 'awake' ? sin(t * 6) * 0.07 : 0);
-    const l = this.g.worldToLocal(P.pos.clone()).sub(this.head.position),
-      hy = this.open > 0.3 ? clamp(atan2(l.x, l.z), -1, 1) : 0,
-      hp = this.open > 0.3 ? clamp(atan2(-l.y, hypot(l.x, l.z)), -0.2, 0.8) : 0.42;
-    this.hy = damp(this.hy || 0, hy, 6, dt);
-    this.hp = damp(this.hp ?? 0.4, hp, 5, dt);
-    this.head.rotation.set(this.hp, this.hy, sin(t * 0.5) * 0.03, 'YXZ');
-    this.head.position.y = lerp(2.5, 3.2, this.open) + br * 0.03;
-    for (const e of this.eyes) {
-      const a = (1 - this.open) * 1.5;
-      e.userData.l1.rotation.x = a - PI / 2 + 0.05;
-      e.userData.l2.rotation.x = PI - a + PI / 2 - 0.05;
-      e.userData.p.scale.x = lerp(0.7, 0.24, G.lampK || 0) * 0.55;
+    if ((this.rp -= dt) < 0) {
+      this.rp = 0.35;
+      this.goto(tx, tz);
     }
-    this.eyeM.color.setRGB(1.6, 2.6, 0.5).multiplyScalar(this.open * 1.1 + 0.05);
-    if (!this.atk) {
-      const h = this.g.localToWorld(v3(0.75, 1.25, 2.6));
-      this.paw.position.lerp(h, 1 - exp(-10 * dt));
-      this.paw.rotation.set(-0.5, this.g.rotation.y, 0, 'YXZ');
-      this.paw.scale.y = 1;
+    if (this.walk(dt, D.crun * (d < 9 ? 1 : 0.8), 0.5)) {
+      this.face(dt, tx, tz, 6);
+      if (this.t > 0.6 && !P.air && !this.path.length && y > 3) this.set('watch');
     }
-    if (this.st === 'sleep' && G.on && R() < dt * 0.35 && d < 25) Snd.purr(d);
+  }
+  prep(G, m) {
+    this.mode = m;
+    this.set('crouch');
+    this.path = [];
+  }
+  // 蹲低、扭屁股：給玩家的預告
+  crouch(dt, G) {
+    const P = G.player,
+      D = G.diff,
+      T = this.mode === 'pounce' ? D.ct : D.ct * 0.35;
+    this.sp = damp(this.sp, 0, 14, dt);
+    if (this.t < T - 0.12) {
+      this.tg = v3()
+        .copy(P.pos)
+        .addScaledVector(P.vel, this.mode === 'pounce' ? 0.52 * D.clead : 0);
+      this.face(dt, this.tg.x, this.tg.z, 8);
+    }
+    if (this.t < T) return;
+    if (this.mode === 'swipe') {
+      this.atk = { t: 0, g: P.pos.clone(), reach: 4.4 };
+      this.set('swipe_');
+      Snd.hiss();
+      return;
+    }
+    const f = v3(sin(this.yaw), 0, cos(this.yaw)),
+      L = clamp(hypot(this.tg.x - this.p.x, this.tg.z - this.p.z), 2.6, 9);
+    this.tg.copy(this.p).addScaledVector(f, L).setY(0.2);
+    this.hop = { a: this.p.clone(), b: this.p.clone().addScaledVector(f, L - 2.5), T: 0.4, h: 1.5 + L * 0.16 };
+    const c = CatNav.free(this.hop.b.x, this.hop.b.z);
+    if (hypot(c[0] - 32.5 - this.hop.b.x, c[1] - 22.5 - this.hop.b.z) > 0.8) this.hop.b.set(c[0] - 32.5, 0, c[1] - 22.5);
+    this.set('pounce');
+    Snd.leap(this.p);
+  }
+  pounce(dt, G) {
+    const h = this.hop,
+      P = G.player,
+      k = min(1, this.t / h.T);
+    this.arc(k);
+    if (k < 1) return;
+    this.air = 0;
+    this.sp = 0;
+    Snd.slap(this.tg, 0.7);
+    G.shake(0.45);
+    Fx.burst(this.tg, v3(0, 1, 0), 12, '#b8a992', 5);
+    const d = P.pos.distanceTo(this.tg);
+    this.struck(G, d, d < 1.55);
+  }
+  struck(G, d, hit) {
+    const P = G.player;
+    let r = 0.55 + G.diff.ct * 0.4;
+    this.hits++;
+    if (hit) {
+      G.hurt(G.diff.chit, 'cat', v3(0, 1, 0));
+      if (!P.dead) {
+        const a = this.yaw + rr(-0.9, 0.9);
+        P.launch(v3(sin(a) * 13, 10, cos(a) * 13));
+      }
+      r = 1.9;
+    } else if (d < 3.6) G.nearMiss(d);
+    this.rec = r;
+    this.set('recover');
+  }
+  recover(dt, G) {
+    this.sp = damp(this.sp, 0, 12, dt);
+    if (this.t < this.rec) return;
+    if (this.hits >= G.diff.cstam) this.lose(G, 'tired');
+    else {
+      this.rp = 0;
+      this.set('chase');
+    }
+  }
+  swipe_(dt, G) {
+    this.sp = damp(this.sp, 0, 14, dt);
+    this.swipe(dt, G);
+  }
+  // 抓不到就坐在下面叫，叫到屋主起床
+  watch(dt, G) {
+    const P = G.player;
+    this.sp = damp(this.sp, 0, 10, dt);
+    this.face(dt, P.pos.x, P.pos.z, 4);
+    this.lost += dt * 0.45;
+    if ((this.mw = (this.mw ?? 0.4) - dt) < 0) {
+      this.mw = 2.4;
+      if (++this.mws > 5) return this.lose(G, 'bored');
+      Snd.meow();
+      G.onMeow();
+    }
+    if (this.t > 0.8 && (P.pos.y < 8.5 || this.d > 6)) {
+      this.rp = 0;
+      this.set('chase');
+    }
   }
   swipe(dt, G) {
     const a = this.atk,
       P = G.player,
-      T = 0.5 / G.diff.cat;
+      T = 0.5 / G.diff.cat,
+      f = v3(sin(this.yaw), 0, cos(this.yaw)),
+      s = this.T.localToWorld(v3(0.85, 1.3, 1.6)),
+      h = s.clone().addScaledVector(f, 1.1);
+    h.y = max(0.6, s.y - 0.6);
     a.t += dt;
-    const h = this.g.localToWorld(v3(0.75, 1.9, 2.6));
-    if (a.t < T - 0.13) a.g.lerp(P.pos, 1 - exp(-9 * dt));
+    if (a.t < T - 0.2) a.g.lerp(P.pos, 1 - exp(-9 * dt));
     const g = a.g.clone(),
-      dh = v3().subVectors(g, h);
-    dh.y = 0;
-    const L = dh.length();
-    if (L > 7)
-      g.copy(h)
-        .addScaledVector(dh, 7 / L)
-        .setY(a.g.y);
-    const upP = h
-      .clone()
-      .lerp(g, 0.45)
-      .setY(max(4.4, g.y + 3.5));
+      dh = v3().subVectors(g, s),
+      L = dh.length();
+    if (L > a.reach) g.copy(s).addScaledVector(dh, a.reach / L);
+    // 頭上有東西就貼地撈，沒有就舉高拍
+    const low = this.low || a.g.y > 4,
+      side = v3(f.z, 0, -f.x),
+      upP = h
+        .clone()
+        .lerp(g, 0.5)
+        .addScaledVector(side, low ? -1.6 : 0);
+    upP.y = low ? max(0.6, g.y) : max(4.4, g.y + 3.5);
     let p;
     if (a.t < T) p = h.clone().lerp(upP, sstep(0, T * 0.8, a.t));
     else p = upP.clone().lerp(g, pow(clamp((a.t - T) / 0.08, 0, 1), 2));
     if (a.t > T + 0.4) p = g.clone().lerp(h, sstep(T + 0.4, T + 0.8, a.t));
-    const s = h.clone().setY(2.1),
-      D = v3().subVectors(p, s),
-      len = max(1, D.length());
-    this.paw.position.copy(s);
-    this.paw.quaternion.setFromUnitVectors(DOWN(), D.normalize());
-    this.paw.scale.set(1, len, 1);
-    this.pawTip = p;
-    if (len > 1) {
-      this.paw.scale.y = 1;
-      this.paw.position.copy(p).addScaledVector(D, -1);
-    }
-    this.arm =
-      this.arm ||
-      (() => {
-        const k = new Kit(),
-          o = new THREE.Group();
-        k.add('tabby', Geo.limb(0.62, 0.55, 1, 16), {});
-        k.build(o);
-        Gfx.scene.add(o);
-        return o;
-      })();
-    this.arm.visible = true;
+    const v = v3().subVectors(p, s),
+      len = v.length() || 1;
+    v.multiplyScalar(1 / len);
+    this.paw.quaternion.setFromUnitVectors(DOWN(), v);
+    this.paw.position.copy(p).addScaledVector(v, -1);
     aimLimb(this.arm, s, this.paw.position, 1);
     if (!a.hit && a.t > T + 0.08) {
       a.hit = 1;
@@ -1560,17 +1923,158 @@ class Cat {
       G.shake(0.5);
       Fx.burst(p, v3(0, 1, 0), 10, '#b8a992', 4);
       const d = P.pos.distanceTo(p);
+      a.d = d;
       if (d < 1.25) {
-        G.hurt(2, 'cat', v3(0, 1, 0));
-        if (!P.dead) P.launch(v3(rr(5, 12), 10, rr(-6, 6)));
+        G.hurt(this.up ? G.diff.chit : 2, 'cat', v3(0, 1, 0));
+        a.got = 1;
+        if (!P.dead) P.launch(v3(f.x * rr(5, 12) + rr(-5, 5), 10, f.z * rr(5, 12) + rr(-5, 5)));
       } else if (d < 3.2) G.nearMiss(d);
     }
     if (a.t > T + 0.85) {
       this.atk = null;
-      this.arm.visible = false;
-      this.grace = 0.5;
-      this.t = 1;
+      if (this.up) {
+        this.hits++;
+        this.rec = a.got ? 1.4 : 0.35;
+        this.set('recover');
+      } else this.rise(true);
     }
+  }
+  /* ---- 姿勢 ---- */
+  pose(dt, G, t) {
+    const P = G.player,
+      S = this.st,
+      up = this.up,
+      wig = S === 'crouch' && this.mode === 'pounce' ? sin(this.t * 30) * 0.09 : 0,
+      jump = this.air > 0.05,
+      high = this.atk && up ? clamp((this.atk.g.y - 2.5) / 6, 0, 1) : 0;
+    // 高度與俯仰：站、蹲、坐、伸懶腰、撲、趴著牆搆
+    let li = 1.5,
+      pi = 0;
+    if (!up || S === 'curl') li = 0;
+    else if (S === 'stretch') {
+      const k = sin(clamp(this.t / 1.1, 0, 1) * PI);
+      li = 1.3 * sstep(0, 0.4, this.t) - k * 0.2;
+      pi = k * 0.42;
+    } else if (S === 'watch' || (S === 'idle' && this.t > 0.5)) {
+      li = 0.45;
+      pi = -0.4;
+    } else if (S === 'crouch' || (S === 'swipe_' && !high)) {
+      li = this.low ? 0.35 : 0.6;
+      pi = 0.06;
+    } else if (S === 'pounce' || S === 'hopping') {
+      const k = this.t / this.hop.T;
+      pi = lerp(-0.5, 0.45, clamp(k, 0, 1));
+    }
+    pi -= high * 1.1;
+    this.lift = damp(this.lift, li, S === 'pounce' ? 20 : 8, dt);
+    this.pit = damp(this.pit, pi, S === 'pounce' ? 22 : 8, dt);
+    // 步伐
+    const D = this.sp * dt,
+      run = sstep(5, 8, this.sp),
+      str = lerp(2.6, 5.6, run),
+      p0 = this.ph;
+    this.ph = (this.ph + D / str) % 1;
+    if (this.ph < p0 || (p0 < 0.5 && this.ph >= 0.5)) if (this.sp > 0.6) Snd.bell(this.p, run);
+    const gal = sin(this.ph * TAU) * 0.1 * run,
+      br = sin(t * 1.5),
+      th = this.pit + gal,
+      py = 1.6,
+      pz = -1.2;
+    this.g.position.set(this.p.x, this.air + abs(sin(this.ph * TAU)) * 0.12 * min(1, this.sp / 4), this.p.z);
+    this.g.rotation.set(0, this.yaw, 0);
+    this.T.rotation.set(th, wig, wig * 0.5);
+    this.T.position.set(wig * 1.4, this.lift + py - (py * cos(th) - pz * sin(th)), pz - (py * sin(th) + pz * cos(th)));
+    if (this.solid && this.lift < 0.1) {
+      // 躺好了才恢復可以爬的身體；蟑螂剛好在那裡就先等等
+      if (P.pos.distanceTo(this.home) > 5 || P.air) {
+        this.pr.off = false;
+        this.solid = 0;
+      }
+    }
+    this.open = damp(this.open, up || S === 'awake' ? 1 : this.al > 0.55 ? 0.22 : 0, 9, dt);
+    this.body.scale.set(1 + br * 0.012, 1 + br * 0.022, 1);
+    const st = this.lift > 0.3,
+      k = clamp(this.lift / 1.2, 0, 1);
+    this.tail.visible = this.paw2.visible = !st;
+    this.tail.rotation.y = sin(t * 0.8) * 0.05 + (S === 'awake' ? sin(t * 6) * 0.07 : 0);
+    // 尾巴：散步時翹高，狩獵時壓低只甩尾尖
+    const lowT = S === 'crouch' || S === 'chase' || S === 'pounce' || S === 'swipe_',
+      puff = S === 'flee' ? 1.5 : 1;
+    this.tb = damp(this.tb ?? 1, lowT ? 0.1 : 1, 5, dt);
+    this.tl.forEach((s, i) => {
+      s.visible = st;
+      s.rotation.x = i ? 0.17 * this.tb - 0.06 * (1 - this.tb) : PI / 2 + lerp(-0.15, 0.55, this.tb) - th;
+      s.rotation.z = sin(t * (lowT ? 9 : 2.1) - i * 0.6) * (lowT ? 0.03 + i * 0.03 : 0.13);
+      if (!i) s.scale.set(puff, 1, puff);
+    });
+    // 頭
+    const hunt = this.hunting || this.det > 0.25 || S === 'awake' || (!up && this.open > 0.3),
+      hb = lowT ? 2.65 : 3.2;
+    this.head.position.set(
+      0,
+      damp(this.head.position.y, up ? hb : lerp(2.5, 3.2, this.open) + br * 0.03, 8, dt),
+      lerp(2, 2.45, k),
+    );
+    const l = this.T.worldToLocal(P.pos.clone()).sub(this.head.position),
+      scan = sin(t * 0.9 + 2) * 0.75 * (S === 'idle' ? 1 : 0.35),
+      hy = hunt ? clamp(atan2(l.x, l.z), -1.1, 1.1) : up ? scan : 0,
+      hp = hunt ? clamp(atan2(-l.y, hypot(l.x, l.z)), -0.95, 0.8) : up ? 0.18 - th * 0.8 : 0.42;
+    this.hy = damp(this.hy || 0, hy, 6, dt);
+    this.hp = damp(this.hp ?? 0.4, hp, 5, dt);
+    this.head.rotation.set(this.hp, this.hy, sin(t * 0.5) * 0.03, 'YXZ');
+    for (const e of this.eyes) {
+      const a = (1 - this.open) * 1.5;
+      e.userData.l1.rotation.x = a - PI / 2 + 0.05;
+      e.userData.l2.rotation.x = PI - a + PI / 2 - 0.05;
+      const w = lerp(0.7, 0.24, G.lampK || 0) * (S === 'crouch' ? 1.1 : 0.55);
+      e.userData.p.scale.x = damp(e.userData.p.scale.x, w, 8, dt);
+    }
+    this.eyeM.color.setRGB(1.6, 2.6, 0.5).multiplyScalar(this.open * lerp(1.1, 0.4, G.lampK || 0) + 0.05);
+    this.g.updateMatrixWorld(true);
+    // 沒在揮拍時，床上的前腳擺好
+    this.arm.visible = !!this.atk;
+    this.paw.visible = !!this.atk || !st;
+    if (!this.atk && !st) {
+      const h = this.g.localToWorld(v3(0.75, 1.25, 2.6));
+      this.paw.position.lerp(h, 1 - exp(-20 * dt));
+      this.paw.rotation.set(-0.5, this.yaw, 0, 'YXZ');
+      this.paw.scale.y = 1;
+    }
+    // 四條腿
+    const duty = lerp(0.62, 0.42, run),
+      A = (duty * str) / 2,
+      mvk = min(1, this.sp / 1.2),
+      fw = v3(sin(this.yaw), 0, cos(this.yaw));
+    this.legs.forEach((L, i) => {
+      const on = st && !(this.atk && i === 1);
+      L.U.visible = L.L.visible = L.P.visible = on;
+      if (!on) return;
+      const hip = this.T.localToWorld(L.hip.clone()),
+        s = i % 2 ? 1 : -1,
+        f = v3();
+      if (jump) f.copy(this.T.localToWorld(v3(s * 0.8, L.hind ? 0.1 : 0.3, L.hind ? -3.3 : 3.4)));
+      else if (!L.hind && high > 0.05) f.copy(this.T.localToWorld(v3(s * 0.8, 0.2, 3.1)));
+      else {
+        const u = (this.ph + lerp(L.a, L.b, run)) % 1,
+          sw = u > duty,
+          q = sw ? (u - duty) / (1 - duty) : u / duty,
+          z = (sw ? lerp(-A, A, q * q * (3 - 2 * q)) : lerp(A, -A, q)) * mvk;
+        f.copy(
+          this.g.localToWorld(
+            v3(s * (L.hind ? 1 : 0.72), 0, (L.hind ? -1.5 : 1.75) + z + (S === 'stretch' && !L.hind ? 0.9 : 0)),
+          ),
+        );
+        f.y = 0.36 + (sw ? sin(q * PI) * lerp(0.6, 1, run) * mvk : 0);
+      }
+      // 落腳點不要瞬移
+      if (L.f.distanceTo(f) > 4) L.f.copy(f);
+      L.f.lerp(f, 1 - exp(-32 * dt));
+      const kn = ik2(hip, L.f, 1.32, 1.32, fw.clone().multiplyScalar(L.hind ? 1 : -1));
+      aimLimb(L.U, hip, kn, 1.32);
+      aimLimb(L.L, kn, L.f, 1.32);
+      L.P.position.copy(L.f).addScaledVector(fw, 0.18);
+      L.P.rotation.set(jump ? 0.6 : 0, this.yaw, 0, 'YXZ');
+    });
   }
 }
 

@@ -257,6 +257,17 @@ const Snd = {
   hiss() {
     if (this.c) this.noise({ ty: 'highpass', f: 2600, t: 0.5, a: 0.03, g: 0.6, b: this.P(Gm.cat.p, 1.8) });
   },
+  // 項圈鈴鐺：走動時才響，潛行時沒聲音
+  bell(p, k = 0) {
+    if (!this.c) return;
+    const b = this.P(p, 1.3 + k * 0.7);
+    [3150, 4720, 6300].forEach((f, i) =>
+      this.tone({ f: f * rr(0.985, 1.015), t: 0.16 - i * 0.03, g: 0.1 - i * 0.025, d: i * 0.012, b }),
+    );
+  },
+  leap(p) {
+    if (this.c) this.noise({ f: 500, f2: 1500, t: 0.28, a: 0.05, g: 0.5, b: this.P(p, 1.6) });
+  },
   purr(d) {
     if (!this.c) return;
     const b = this.P(Gm.cat.p, 1);

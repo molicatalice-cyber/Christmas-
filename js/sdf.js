@@ -208,7 +208,7 @@ const Sdf = {
     const D = new Uint8Array(nx * ny * nz),
       B = 8,
       l = [],
-      S = this.p.filter((q) => q.tag !== 'dyn' && !q.small);
+      S = this.p.filter((q) => q.tag !== 'dyn' && q.tag !== 'cat' && !q.small);
     for (let bz = 0; bz < nz; bz += B)
       for (let by = 0; by < ny; by += B)
         for (let bx = 0; bx < nx; bx += B) {
@@ -236,14 +236,14 @@ const Nav = {
   X: 66,
   Z: 46,
   g: null,
-  build() {
+  build(ys = [0.6, 1.5, 3, 4.4, 5.6, 7.2, 8.5, 12, 15], r = 1.15) {
     this.g = new Uint8Array(this.X * this.Z);
     const l = Sdf.p.filter((q) => q.tag !== 'dyn' && !q.small && !(q.t === 4 && q.ny));
     for (let j = 0; j < this.Z; j++)
       for (let i = 0; i < this.X; i++) {
         let b = 0;
-        for (const y of [0.6, 1.5, 3, 4.4, 5.6, 7.2, 8.5, 12, 15])
-          if (Sdf.hard(l, i - 32.5, y, j - 22.5) < (y > 9 ? 0.5 : 1.15)) {
+        for (const y of ys)
+          if (Sdf.hard(l, i - 32.5, y, j - 22.5) < (y > 9 ? 0.5 : r)) {
             b = 1;
             break;
           }

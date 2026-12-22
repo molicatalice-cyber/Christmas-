@@ -2,10 +2,12 @@
 /* 遊戲流程、輸入、介面 */
 const $ = (i) => document.getElementById(i);
 const TOUCH = matchMedia('(pointer:coarse)').matches;
+/* 貓的參數（c 開頭）：cnap 睡多久、cprowl 巡邏多久、cwalk／crun 走跑速度、csee 看多遠、
+   ct 撲之前蹲多久、clead 預判、chit 傷害、cstam 撲幾次會累、crest 休息多久、cgiv 跟丟多久放棄 */
 const NIGHTS = [
   {
     name: '平安夜',
-    sub: '屋主剛睡著。先熟悉一下你的新家。',
+    sub: '屋主剛睡著，但貓半夜會起來散步。',
     sight: 0.75,
     lead: 0.55,
     aspd: 0.82,
@@ -14,6 +16,17 @@ const NIGHTS = [
     throwP: 0.2,
     spray: false,
     give: 6.5,
+    cnap: 40,
+    cprowl: 45,
+    cwalk: 3.4,
+    crun: 7.6,
+    csee: 13,
+    ct: 0.85,
+    clead: 0.35,
+    chit: 1,
+    cstam: 3,
+    crest: 10,
+    cgiv: 2.2,
     wps: 3,
     near: 0.35,
     cat: 0.85,
@@ -24,7 +37,7 @@ const NIGHTS = [
   },
   {
     name: '聖誕夜',
-    sub: '屋主買了殺蟲劑。躲在家具底下也不再安全。',
+    sub: '屋主買了殺蟲劑，貓也睡不著。',
     sight: 1,
     lead: 0.8,
     aspd: 1,
@@ -33,6 +46,17 @@ const NIGHTS = [
     throwP: 0.5,
     spray: true,
     give: 9,
+    cnap: 24,
+    cprowl: 95,
+    cwalk: 4,
+    crun: 9.4,
+    csee: 16,
+    ct: 0.65,
+    clead: 0.8,
+    chit: 2,
+    cstam: 5,
+    crest: 7,
+    cgiv: 3,
     wps: 4,
     near: 0.55,
     cat: 1,
@@ -43,7 +67,7 @@ const NIGHTS = [
   },
   {
     name: '跨年夜',
-    sub: '屋主決定守夜。聽說沒有蟑螂活過這一晚。',
+    sub: '屋主決定守夜，貓整晚都醒著。',
     sight: 1.3,
     lead: 1,
     aspd: 1.18,
@@ -52,6 +76,17 @@ const NIGHTS = [
     throwP: 0.75,
     spray: true,
     give: 11,
+    cnap: 8,
+    cprowl: 130,
+    cwalk: 4.6,
+    crun: 11.4,
+    csee: 19,
+    ct: 0.5,
+    clead: 1.05,
+    chit: 2,
+    cstam: 8,
+    crest: 4,
+    cgiv: 4,
     wps: 5,
     near: 0.75,
     cat: 1.2,
@@ -241,6 +276,7 @@ const Gm = {
         return t;
       })();
       Nav.build();
+      CatNav.build([0.6, 1.5, 3, 4.6], 1.2);
       this.resize();
       Lights.init();
       prog(92, '正在點亮聖誕樹');
@@ -567,7 +603,26 @@ const Gm = {
       this.tip('燈亮了！快躲進冰箱、沙發或櫃子底下', 5);
     } else if (Sdf.ray(this.player.pos, v3(0, 1, 0), 14) > 12) this.pop('燈亮了，快躲', 0, 'bad');
   },
-  catWake() {},
+  onCat() {
+    if (this.human.st !== 'hunt') Snd.play('hunt');
+    if (!this.tut.meow1) {
+      this.tut.meow1 = 1;
+      this.tip('貓盯上你了！蹲低扭屁股就是要撲了，快往旁邊閃', 5);
+    } else this.pop('貓盯上你了', 0, 'bad');
+  },
+  offCat(why) {
+    if (this.human.st !== 'hunt') Snd.play('sneak');
+    const s = { lost: '甩掉貓了', fake: '貓玩膩了', tired: '貓跑累了', bored: '貓叫累了' }[why];
+    if (s) this.pop(s, 8);
+  },
+  onMeow() {
+    if (this.human.active) return;
+    this.al += 7;
+    if (!this.tut.meow2) {
+      this.tut.meow2 = 1;
+      this.tip('貓一直對著你叫，屋主快被吵醒了', 4);
+    }
+  },
   catSleep(c) {
     if (c) this.pop('一二三木頭人', 10, 'gold');
   },
@@ -610,7 +665,8 @@ const Gm = {
     this.babies.update(dt, this);
     this.crumbs.update(dt, this);
     Lights.update(rdt, this.time);
-    if ((H.active || W.doorA > 0) && this.frame % (Gfx.mobile ? 6 : 2) === 0) Lights.moon.shadow.needsUpdate = true;
+    if ((H.active || W.doorA > 0 || this.cat.up) && this.frame % (Gfx.mobile ? 6 : 2) === 0)
+      Lights.moon.shadow.needsUpdate = true;
     Fx.update(dt, Lights.k);
     this.steam(dt);
     const c = Gfx.cam,
@@ -761,9 +817,11 @@ const Gm = {
       if (this.over.t > 2.1) this.finish('dead');
     }
     // 危險心跳
-    if (H.st === 'hunt' && !P.dead) {
+    const C = this.cat,
+      hp = H.st === 'hunt' ? H.p : C.hunting ? C.p : null;
+    if (hp && !P.dead) {
       if ((this.hb = (this.hb || 0) - rdt) < 0) {
-        this.hb = clamp(hypot(H.p.x - P.pos.x, H.p.z - P.pos.z) / 24, 0.42, 1);
+        this.hb = clamp(hypot(hp.x - P.pos.x, hp.z - P.pos.z) / 24, 0.42, 1);
         Snd.heart();
       }
     }
@@ -1012,31 +1070,34 @@ const Gm = {
     $('nut').textContent = floor(this.nut);
     $('kids').textContent = this.kids;
     $('en').style.width = P.energy + '%';
-    const hu = H.active;
-    $('al').style.width = (hu ? clamp(H.st === 'hunt' || H.st === 'inspect' ? 1 : H.det, 0, 1) * 100 : this.al) + '%';
-    $('alt').textContent = !hu
-      ? '屋主警覺'
-      : {
-          coming: '有人來了',
-          enter: '屋主進來了',
-          search: H.det > 0.15 ? '好像看到你了' : '屋主正在巡視',
-          hunt: '屋主在追你',
-          inspect: '屋主以為你死了',
-          panic: '屋主嚇跑了',
-          stun: '踩到積木了',
-          leave: '屋主要走了',
-        }[H.st] || '';
-    $('top').className = hu ? (H.st === 'hunt' ? 'hot' : 'warn') : this.al > 80 ? 'warn' : '';
-    // 屋主方位
+    const hu = H.active,
+      ct = !hu && this.cat.hunting; // 只有貓在追
+    $('al').style.width = (hu ? clamp(H.st === 'hunt' || H.st === 'inspect' ? 1 : H.det, 0, 1) * 100 : ct ? 100 : this.al) + '%';
+    $('alt').textContent = ct
+      ? '貓在追你'
+      : !hu
+        ? '屋主警覺'
+        : {
+            coming: '有人來了',
+            enter: '屋主進來了',
+            search: H.det > 0.15 ? '好像看到你了' : '屋主正在巡視',
+            hunt: '屋主在追你',
+            inspect: '屋主以為你死了',
+            panic: '屋主嚇跑了',
+            stun: '踩到積木了',
+            leave: '屋主要走了',
+          }[H.st] || '';
+    $('top').className = ct ? 'hot' : hu ? (H.st === 'hunt' ? 'hot' : 'warn') : this.al > 80 ? 'warn' : '';
+    // 屋主方位；屋主不在時指向追你的貓
     const c = Gfx.cam,
-      l = c.worldToLocal(H.p.clone().setY(8)),
+      l = c.worldToLocal(ct ? this.cat.p.clone().setY(2.5) : H.p.clone().setY(8)),
       a = atan2(l.x, -l.z),
       seen = l.z < 0 && abs(l.x / -l.z) < Math.tan((c.fov * PI) / 360) * c.aspect * 0.8,
-      sh = hu && !P.dead && H.st !== 'panic' && !seen;
-    $('dir').style.opacity = sh ? (H.st === 'hunt' ? 1 : 0.55) : 0;
+      sh = (ct || (hu && H.st !== 'panic')) && !P.dead && !seen;
+    $('dir').style.opacity = sh ? (ct || H.st === 'hunt' ? 1 : 0.55) : 0;
     if (sh) {
       $('dir').style.transform = `rotate(${a}rad)`;
-      $('dir').classList.toggle('hot', H.st === 'hunt');
+      $('dir').classList.toggle('hot', ct || H.st === 'hunt');
     }
     // 目標標記
     let nr = null,
