@@ -1,0 +1,169 @@
+<!doctype html>
+<html lang="zh-Hant">
+  <head>
+    <meta charset="utf-8" />
+    <title>蟑螂模擬器</title>
+    <meta
+      name="claude:search"
+      content="第一人稱 3D 蟑螂模擬遊戲。玩家是一隻 4 公分的蟑螂，在平安夜的台灣老公寓裡爬牆、飛行、偷吃八大美食，躲避藍白拖、貓、掃地機器人和黏蟑屋。支援鍵盤滑鼠與手機觸控。First-person cockroach simulator, stealth action game in a giant night-time apartment with a Christmas tree."
+    />
+    <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link
+      rel="stylesheet"
+      href="https://fonts.googleapis.com/css2?family=Chiron+GoRound+TC:wght@500;700;900&family=WD+XL+Lubrifont+TC&display=swap"
+    />
+    <link rel="stylesheet" href="css/game.css" />
+  </head>
+  <body data-s="load">
+    <canvas id="c" aria-label="遊戲畫面"></canvas>
+
+    <!-- 遊戲中介面 -->
+    <div id="hud">
+      <div id="marks"></div>
+      <div id="dir"><i></i></div>
+      <section id="top">
+        <strong id="clk">0:00</strong>
+        <div class="m"><i id="al"></i></div>
+        <span id="alt">屋主警覺</span>
+      </section>
+      <section id="list">
+        <h2>八大美食 <b id="fc">0 / 8</b></h2>
+        <ul id="foods"></ul>
+      </section>
+      <section id="score">
+        <div><b id="kids">0</b><span>隻子孫</span></div>
+        <div><b id="nut">0</b><span>營養</span></div>
+      </section>
+      <section id="body">
+        <svg id="roach" viewBox="0 0 120 120" aria-label="剩下的腳">
+          <g fill="none" stroke-width="6" stroke-linecap="round" stroke-linejoin="round">
+            <path class="l" d="M50 44 30 34 20 14" />
+            <path class="l" d="M70 44 90 34 100 14" />
+            <path class="l" d="M48 62 24 62 8 74" />
+            <path class="l" d="M72 62 96 62 112 74" />
+            <path class="l" d="M50 78 32 90 26 112" />
+            <path class="l" d="M70 78 88 90 94 112" />
+          </g>
+          <path class="b" d="M60 20c9 0 13 7 14 15 7 5 8 13 7 26-1 22-8 44-21 44S40 83 39 61c-1-13 0-21 7-26 1-8 5-15 14-15z" />
+          <path class="w" d="M60 45v54M47 38c8 5 18 5 26 0" />
+        </svg>
+        <div class="wing">
+          <span>翅膀</span>
+          <div class="m"><i id="en"></i></div>
+        </div>
+      </section>
+      <div id="eat">
+        <b>吃 <span id="eatn"></span></b><small></small>
+        <div class="m"><i id="eatp"></i></div>
+      </div>
+      <div id="pops" aria-live="polite"></div>
+      <div id="ban">
+        <h2></h2>
+        <p></p>
+      </div>
+      <div id="say"><b>屋主</b><span></span></div>
+      <div id="tip"></div>
+      <button id="pb" aria-label="暫停">
+        <svg viewBox="0 0 24 24"><path d="M7 5h3v14H7zM14 5h3v14h-3z" /></svg>
+      </button>
+      <div id="joy"><i></i></div>
+      <div id="btn">
+        <button id="bs">聞</button><button id="bf">裝死</button><button id="bj">跳<small>按住飛</small></button>
+      </div>
+    </div>
+
+    <!-- 載入 -->
+    <div id="load" class="scr">
+      <div>
+        <h1>蟑螂模擬器</h1>
+        <p id="loadt">正在載入</p>
+        <div class="m"><i id="bar"></i></div>
+        <p id="fact"></p>
+      </div>
+    </div>
+
+    <!-- 標題 -->
+    <main id="title" class="scr">
+      <div>
+        <h1>蟑螂<br />模擬器</h1>
+        <p>平安夜，你只是想吃口蛋糕。<br />但你是一隻四公分的蟑螂。</p>
+        <div id="nights"><button>平安夜</button><button>聖誕夜</button><button>跨年夜</button></div>
+        <button id="go" class="b1">溜出冰箱底下</button>
+        <span id="best"></span><span id="turn">把手機橫著拿，視野更寬</span>
+      </div>
+      <dl id="keys">
+        <div>
+          <dt>W A S D</dt>
+          <dd>爬行，牆壁和天花板都行</dd>
+        </div>
+        <div>
+          <dt>Shift</dt>
+          <dd>衝刺，會吵</dd>
+        </div>
+        <div>
+          <dt>空白鍵</dt>
+          <dd>跳，按住飛</dd>
+        </div>
+        <div>
+          <dt>E 或左鍵</dt>
+          <dd>吃</dd>
+        </div>
+        <div>
+          <dt>Q 或右鍵</dt>
+          <dd>用觸角聞</dd>
+        </div>
+        <div>
+          <dt>F</dt>
+          <dd>裝死</dd>
+        </div>
+      </dl>
+    </main>
+
+    <!-- 暫停 -->
+    <div id="pause" class="scr">
+      <div class="card">
+        <h2>暫停</h2>
+        <label for="sens">視角靈敏度<input id="sens" type="range" min=".3" max="2.5" step=".1" /></label>
+        <label for="vol">音量<input id="vol" type="range" min="0" max="1" step=".05" /></label>
+        <label for="mus">音樂<input id="mus" type="range" min="0" max="1" step=".05" /></label>
+        <label for="qual"
+          >畫質<select id="qual">
+            <option value="auto">自動</option>
+            <option value="high">高</option>
+            <option value="mid">中</option>
+            <option value="low">低</option>
+          </select></label
+        >
+        <button id="resume" class="b1">繼續</button><button id="quit" class="b2">回標題</button>
+      </div>
+    </div>
+
+    <!-- 結算 -->
+    <div id="over" class="scr">
+      <div class="card">
+        <h2 id="rt"></h2>
+        <p id="rs"></p>
+        <div id="big">
+          <b id="rk">0</b><span>隻子孫<em id="rr"></em></span>
+        </div>
+        <dl id="rows"></dl>
+        <p id="rf"></p>
+        <div class="row">
+          <button id="next" class="b1"></button><button id="again" class="b1">再來一次</button
+          ><button id="home" class="b2">回標題</button>
+        </div>
+      </div>
+    </div>
+
+    <script src="js/util.js"></script>
+    <script src="js/sdf.js"></script>
+    <script src="js/tex.js"></script>
+    <script src="js/gfx.js"></script>
+    <script src="js/world.js"></script>
+    <script src="js/actors.js"></script>
+    <script src="js/audio.js"></script>
+    <script src="js/player.js"></script>
+    <script src="js/game.js"></script>
+  </body>
+</html>
