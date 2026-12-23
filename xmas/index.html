@@ -164,10 +164,7 @@ const COPY = {
   receipt: { l1: "借用物", v1: "（忘記了）", l2: "歸還日期", v2: "聖誕節後（大概）", l3: "實際歸還", v3: "今天！！提早！！" },
   take: "收下",
   // 最後是你的話：一段一個陣列，一行一句
-  mine: [
-    ["這個月謝謝你每天打開一格。", "希望有幾天，你有因為它笑一下。"],
-    ["聖誕快樂。"],
-  ],
+  mine: [],                                                // 目前留白。想加的時候照這個格式放：[["第一句", "第二句"], ["下一段"]]
   sign: "",                                               // 署名，不要就留空
 };
 // ─────────────────────────────────────────────────
@@ -206,6 +203,7 @@ $('skip').addEventListener('click', () => {
 });
 $('take').addEventListener('click', () => {
   if (phase !== 'receipt') return; phase = 'mine'; $('take').hidden = true; $('bubble').classList.remove('on'); laugh(true); smallLaugh(true);
+  if (!COPY.mine.length && !COPY.sign) return;            // 留白：停在大家笑著、雪繼續下的畫面
   const box = $('mine'); box.hidden = false; const spans = [];
   for (const para of COPY.mine) { const p = document.createElement('p'); for (const l of para) { const s = document.createElement('span'); s.textContent = l; p.appendChild(s); spans.push(s); } box.appendChild(p); }
   if (COPY.sign) { const p = document.createElement('p'); p.className = 'sign'; const s = document.createElement('span'); s.textContent = COPY.sign; p.appendChild(s); spans.push(s); box.appendChild(p); }
